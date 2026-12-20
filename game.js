@@ -1,236 +1,287 @@
 
+const game = document.getElementById("game");
 const startBtn = document.getElementById("startBtn");
 const aboutBtn = document.getElementById("aboutBtn");
-const game = document.getElementById("game");
 
-startBtn.addEventListener("click", () => {
-  game.innerHTML = `
-    <div id="hud">
-      <span>SCORE: <b id="score">0</b></span>
-      <span>❤️ HEALTH: <b id="health">100</b></span>
-    </div>
-    <canvas id="screen"></canvas>
-    <button id="exitBtn">EXIT GAME</button>
-  `;
-  startSpaceGame();
-});
-
-aboutBtn.addEventListener("click", () => {
-  alert("SPACE SHURIKEN X\nDefend the galaxy!");
-});
+startBtn.onclick = startSpaceGame;
+aboutBtn.onclick = () => alert("SPACE SHURIKEN X\nDefend the galaxy!");
 
 function startSpaceGame() {
+  game.innerHTML = `
+    <div id="hud" style="display:flex;justify-content:space-around;color:white;padding:12px;background:#101027;font-family:Arial">
+      <span>SCORE: <b id="score">0</b></span>
+      <span>BEST: <b id="best">0</b></span>
+      <span>❤️ <b id="health">100</b></span>
+    </div>
+    <div style="height:8px;background:#333">
+      <div id="healthBar" style="height:8px;width:100%;background:#00ff88"></div>
+    </div>
+    <div id="bossInfo" style="display:none;color:white;text-align:center;padding:5px">
+      BOSS HEALTH
+      <div style="height:8px;background:#333">
+        <div id="bossBar" style="height:8px;width:100%;background:red"></div>
+      </div>
+    </div>
+    <canvas id="screen" style="display:block;background:#080817;touch-action:none"></canvas>
+    <div id="gameOver" style="display:none;text-align:center;color:white;padding:20px;background:#101027">
+      <h1 style="color:#ff3860">GAME OVER</h1>
+      <h2 id="finalScore"></h2>
+      <button id="restartBtn">PLAY AGAIN</button>
+      <button id="menuBtn">MAIN MENU</button>
+    </div>
+    <button id="exitBtn">EXIT GAME</button>
+  `;
+
   const canvas = document.getElementById("screen");
   const ctx = canvas.getContext("2d");
 
   canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight - 100;
+  canvas.height = Math.max(300, window.innerHeight - 180);
 
-  let player = {
-    x: canvas.width / 2,
-    y: canvas.height - 90,
-    size: 25
-  };
+  let player = {x:canvas.width/2,y:canvas.height-70};
+  let bullets = [], enemies = [], stars = [], particles = [];
+  let score = 0, health = 100, boss = null;
+  let running = true, frame = 0;
 
-  let bullets = [];
-  let enemies = [];
-  let stars = [];
-  let explosions = [];
+  let best = Number(localStorage.getItem("ssxBest") || 0);
+  document.getElementById("best").textContent = best;
 
-  let score = 0;
-  let health = 100;
-  let running = true;
-
-  for (let i = 0; i < 110; i++) {
+  for(let i=0;i<100;i++){
     stars.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      speed: 0.5 + Math.random() * 2,
-      size: Math.random() * 2 + 1
+      x:Math.random()*canvas.width,
+      y:Math.random()*canvas.height,
+      speed:1+Math.random()*3
     });
   }
 
-  function shoot() {
-    bullets.push({
-      x: player.x,
-      y: player.y - 20
-    });
+  function shoot(){
+    if(!running)return;
+    bullets.push({x:player.x,y:player.y-20});
   }
 
-  function spawnEnemy() {
+  function spawnEnemy(){
     enemies.push({
-      x: Math.random() * (canvas.width - 40) + 20,
-      y: -30,
-      speed: 1.5 + Math.random() * 2,
-      size: 25
+      x:30+Math.random()*(canvas.width-60),
+      y:-30,
+      speed:2+Math.random()*2,
+      hp:1
     });
   }
 
-  const enemyTimer = setInterval(() => {
-    if (running) spawnEnemy();
-  }, 900);
+  function spawnBoss(){
+    boss={
+      x:canvas.width/2,
+      y:85,
+      hp:30,
+      maxHp:30,
+      direction:1,
+      speed:2
+    };
+    document.getElementById("bossInfo").style.display="block";
+  }
 
-  const shootTimer = setInterval(() => {
-    if (running) shoot();
-  }, 300);
-
-  function explosion(x, y) {
-    for (let i = 0; i < 18; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 1 + Math.random() * 4;
-
-      explosions.push({
-        x, y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        life: 30,
-        size: Math.random() * 4 + 2
+  function boom(x,y){
+    for(let i=0;i<22;i++){
+      let a=Math.random()*Math.PI*2;
+      let s=1+Math.random()*5;
+      particles.push({
+        x,y,
+        vx:Math.cos(a)*s,
+        vy:Math.sin(a)*s,
+        life:30,
+        color:Math.random()>.5?"#ff9900":"#00ffff"
       });
     }
   }
 
-  function draw() {
-    if (!running) return;
+  function updateHUD(){
+    document.getElementById("score").textContent=score;
+    document.getElementById("health").textContent=health;
+    document.getElementById("healthBar").style.width=health+"%";
+  }
 
-    ctx.fillStyle = "#080817";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  function endGame(){
+    running=false;
+    clearInterval(enemyTimer);
+    clearInterval(shootTimer);
+    document.getElementById("finalScore").textContent="YOUR SCORE: "+score;
+    document.getElementById("gameOver").style.display="block";
+    document.getElementById("screen").style.display="none";
+  }
 
-    // STARFIELD
-    stars.forEach(s => {
-      s.y += s.speed;
+  function draw(){
+    if(!running)return;
+    frame++;
 
-      if (s.y > canvas.height) {
-        s.y = 0;
-        s.x = Math.random() * canvas.width;
+    ctx.fillStyle="#080817";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // Stars
+    stars.forEach(s=>{
+      s.y+=s.speed;
+      if(s.y>canvas.height){
+        s.y=0;
+        s.x=Math.random()*canvas.width;
       }
-
-      ctx.fillStyle = "white";
-      ctx.globalAlpha = 0.4 + Math.random() * 0.6;
-      ctx.fillRect(s.x, s.y, s.size, s.size);
+      ctx.fillStyle="white";
+      ctx.globalAlpha=.5;
+      ctx.fillRect(s.x,s.y,2,2);
     });
+    ctx.globalAlpha=1;
 
-    ctx.globalAlpha = 1;
-
-    // PLAYER SHIP
+    // Player
     ctx.save();
-    ctx.shadowColor = "#00ffff";
-    ctx.shadowBlur = 25;
-    ctx.font = "42px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("🚀", player.x, player.y);
+    ctx.shadowColor="#00ffff";
+    ctx.shadowBlur=25;
+    ctx.font="42px Arial";
+    ctx.textAlign="center";
+    ctx.fillText("🚀",player.x,player.y);
     ctx.restore();
 
-    // BULLETS
-    bullets.forEach((b, i) => {
-      b.y -= 8;
-
+    // Bullets
+    bullets.forEach((b,i)=>{
+      b.y-=9;
       ctx.save();
-      ctx.shadowColor = "#00ffff";
-      ctx.shadowBlur = 15;
-      ctx.fillStyle = "#00ffff";
-      ctx.fillRect(b.x - 3, b.y, 6, 18);
+      ctx.shadowColor="#00ffff";
+      ctx.shadowBlur=15;
+      ctx.fillStyle="#00ffff";
+      ctx.fillRect(b.x-3,b.y,6,18);
       ctx.restore();
-
-      if (b.y < 0) bullets.splice(i, 1);
+      if(b.y<0)bullets.splice(i,1);
     });
 
-    // ENEMIES
-    enemies.forEach((e, i) => {
-      e.y += e.speed;
+    // Enemies
+    enemies.forEach((e,i)=>{
+      e.y+=e.speed;
+      ctx.font="32px Arial";
+      ctx.textAlign="center";
+      ctx.fillText("👾",e.x,e.y);
 
-      ctx.save();
-      ctx.shadowColor = "#ff00ff";
-      ctx.shadowBlur = 15;
-      ctx.font = "32px Arial";
-      ctx.textAlign = "center";
-      ctx.fillText("👾", e.x, e.y);
-      ctx.restore();
-
-      // BULLET COLLISION
-      bullets.forEach((b, j) => {
-        if (Math.abs(b.x - e.x) < 25 &&
-            Math.abs(b.y - e.y) < 25) {
-
-          explosion(e.x, e.y);
-          enemies.splice(i, 1);
-          bullets.splice(j, 1);
-
-          score += 10;
-          document.getElementById("score").textContent = score;
+      for(let j=bullets.length-1;j>=0;j--){
+        let b=bullets[j];
+        if(Math.abs(b.x-e.x)<25&&Math.abs(b.y-e.y)<25){
+          boom(e.x,e.y);
+          enemies.splice(i,1);
+          bullets.splice(j,1);
+          score+=10;
+          updateHUD();
+          break;
         }
-      });
-
-      // PLAYER COLLISION
-      if (Math.abs(player.x - e.x) < 35 &&
-          Math.abs(player.y - e.y) < 35) {
-
-        explosion(e.x, e.y);
-        enemies.splice(i, 1);
-        health -= 10;
-
-        document.getElementById("health").textContent = health;
       }
 
-      if (e.y > canvas.height) {
-        enemies.splice(i, 1);
+      if(enemies[i]&&Math.abs(player.x-e.x)<32&&Math.abs(player.y-e.y)<32){
+        boom(e.x,e.y);
+        enemies.splice(i,1);
+        health=Math.max(0,health-10);
+        updateHUD();
       }
+
+      if(enemies[i]&&e.y>canvas.height)enemies.splice(i,1);
     });
 
-    // EXPLOSIONS
-    explosions.forEach((p, i) => {
-      p.x += p.vx;
-      p.y += p.vy;
+    // Boss
+    if(boss){
+      boss.x+=boss.speed*boss.direction;
+      if(boss.x>canvas.width-45||boss.x<45)boss.direction*=-1;
+
+      ctx.font="55px Arial";
+      ctx.textAlign="center";
+      ctx.shadowColor="red";
+      ctx.shadowBlur=20;
+      ctx.fillText("👹",boss.x,boss.y);
+      ctx.shadowBlur=0;
+
+      for(let i=bullets.length-1;i>=0;i--){
+        let b=bullets[i];
+        if(Math.abs(b.x-boss.x)<40&&Math.abs(b.y-boss.y)<40){
+          bullets.splice(i,1);
+          boss.hp--;
+          document.getElementById("bossBar").style.width=
+            Math.max(0,boss.hp/boss.maxHp*100)+"%";
+
+          if(boss.hp<=0){
+            boom(boss.x,boss.y);
+            boss=null;
+            score+=500;
+            updateHUD();
+            document.getElementById("bossInfo").style.display="none";
+          }
+        }
+      }
+    }
+
+    // Particles
+    particles.forEach((p,i)=>{
+      p.x+=p.vx;
+      p.y+=p.vy;
       p.life--;
-
-      ctx.globalAlpha = p.life / 30;
-      ctx.fillStyle = "#ff9900";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (p.life <= 0) explosions.splice(i, 1);
+      ctx.globalAlpha=p.life/30;
+      ctx.fillStyle=p.color;
+      ctx.fillRect(p.x,p.y,5,5);
+      if(p.life<=0)particles.splice(i,1);
     });
+    ctx.globalAlpha=1;
 
-    ctx.globalAlpha = 1;
-
-    if (health <= 0) {
-      running = false;
-      clearInterval(enemyTimer);
-      clearInterval(shootTimer);
-      alert("GAME OVER! SCORE: " + score);
-      location.reload();
+    if(health<=0){
+      endGame();
       return;
     }
 
     requestAnimationFrame(draw);
   }
 
-  function movePlayer(e) {
-    const rect = canvas.getBoundingClientRect();
-    const touch = e.touches ? e.touches[0] : null;
-    const x = touch ? touch.clientX : e.clientX;
+  const enemyTimer=setInterval(()=>{
+    if(running&&!boss)spawnEnemy();
+  },850);
 
-    player.x = Math.max(25, Math.min(canvas.width - 25, x - rect.left));
+  const shootTimer=setInterval(shoot,280);
+
+  const bossTimer=setInterval(()=>{
+    if(running&&!boss)spawnBoss();
+  },20000);
+
+  function move(e){
+    e.preventDefault();
+    const rect=canvas.getBoundingClientRect();
+    let x=e.clientX-rect.left;
+    player.x=Math.max(25,Math.min(canvas.width-25,x));
   }
 
-  canvas.addEventListener("touchstart", e => {
-    e.preventDefault();
-    movePlayer(e);
-  }, { passive: false });
+  canvas.addEventListener("pointermove",e=>{
+    if(e.buttons||e.pointerType==="touch")move(e);
+  });
 
-  canvas.addEventListener("touchmove", e => {
-    e.preventDefault();
-    movePlayer(e);
-  }, { passive: false });
+  canvas.addEventListener("pointerdown",move);
 
-  canvas.addEventListener("mousemove", movePlayer);
-
-  document.getElementById("exitBtn").addEventListener("click", () => {
-    running = false;
+  document.getElementById("exitBtn").onclick=()=>{
+    running=false;
     clearInterval(enemyTimer);
     clearInterval(shootTimer);
+    clearInterval(bossTimer);
     location.reload();
-  });
+  };
+
+  document.getElementById("restartBtn").onclick=startSpaceGame;
+  document.getElementById("menuBtn").onclick=()=>location.reload();
+
+  const originalDraw=draw;
+  const safeDraw=()=>{
+    if(!running)return;
+    originalDraw();
+  };
+
+  const saveScore=()=>{
+    if(score>best){
+      localStorage.setItem("ssxBest",score);
+    }
+  };
+
+  const observer=setInterval(()=>{
+    if(!running){
+      saveScore();
+      clearInterval(observer);
+    }
+  },200);
 
   draw();
 }
