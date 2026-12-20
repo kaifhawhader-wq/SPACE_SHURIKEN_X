@@ -1,0 +1,53 @@
+
+/* SPACE SHURIKEN X
+   Extra Game Features
+*/
+
+const SSX = {
+  sound: true,
+  paused: false,
+
+  toggleSound() {
+    this.sound = !this.sound;
+    return this.sound;
+  },
+
+  pause() {
+    this.paused = true;
+  },
+
+  resume() {
+    this.paused = false;
+  },
+
+  getBestScore() {
+    return Number(localStorage.getItem("ssxBest") || 0);
+  },
+
+  saveBestScore(score) {
+    const best = this.getBestScore();
+
+    if (score > best) {
+      localStorage.setItem("ssxBest", score);
+    }
+  }
+};
+
+// Prevent accidental page scrolling
+document.addEventListener("keydown", (event) => {
+  if (["ArrowUp", "ArrowDown", " "].includes(event.key)) {
+    event.preventDefault();
+  }
+});
+
+// Game screen resize support
+window.addEventListener("resize", () => {
+  const canvas = document.getElementById("screen");
+
+  if (canvas) {
+    canvas.width = window.innerWidth;
+    canvas.height = Math.max(300, window.innerHeight - 180);
+  }
+});
+
+console.log("SPACE SHURIKEN X: Extra Systems Loaded!");
