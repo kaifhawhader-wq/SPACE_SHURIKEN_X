@@ -1,4 +1,4 @@
-
+alert("SCRIPT.JS LOADED");
 const SSX = {
   sound: true,
   audio: null,
