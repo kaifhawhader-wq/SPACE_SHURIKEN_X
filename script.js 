@@ -57,6 +57,7 @@ const SSX = {
 $("startBtn").onclick = () => {
   $("menu").style.display = "none";
   $("game").style.display = "block";
+
   SSXGame.start();
 };
 
