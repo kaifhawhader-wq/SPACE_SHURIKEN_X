@@ -1,0 +1,131 @@
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: #080817;
+  color: #ffffff;
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
+
+#game {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 35px 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 45%,
+    #24104d 0%, #10102c 45%,
+    #080817 100%);
+}
+
+.topbar {
+  text-align: center;
+}
+
+.topbar h1 {
+  font-size: 24px;
+  letter-spacing: 3px;
+}
+
+.topbar h1 span {
+  color: #00eaff;
+}
+
+.topbar p {
+  color: #9b8bc9;
+  font-size: 11px;
+  letter-spacing: 5px;
+  margin-top: 10px;
+}
+
+.menu {
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+  padding: 30px 20px;
+  border: 1px solid #633c9b;
+  border-radius: 20px;
+  background: rgba(15, 12, 40, 0.75);
+  box-shadow:
+    0 0 25px #6020a544,
+    inset 0 0 25px #30105a44;
+}
+
+.ship-icon {
+  font-size: 75px;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 0 15px #00eaff);
+  animation: float 2s ease-in-out infinite;
+}
+
+.menu h2 {
+  font-size: 25px;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.menu p {
+  color: #00eaff;
+  letter-spacing: 4px;
+  font-size: 11px;
+  margin-bottom: 35px;
+}
+
+button {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  margin-top: 15px;
+  border: 1px solid #00eaff;
+  border-radius: 10px;
+  color: white;
+  background: linear-gradient(
+    90deg, #5220a5, #123f91
+  );
+  font-size: 14px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 0 15px #00aaff44;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+#aboutBtn {
+  background: transparent;
+  border-color: #7447a9;
+}
+
+.menu small {
+  display: block;
+  color: #817a9b;
+  font-size: 10px;
+  margin-top: 30px;
+  letter-spacing: 2px;
+}
+
+footer {
+  color: #6f688a;
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
