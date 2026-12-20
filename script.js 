@@ -1,53 +1,195 @@
 
-/* SPACE SHURIKEN X
-   Extra Game Features
-*/
-
 const SSX = {
   sound: true,
-  paused: false,
+  audio: null,
+
+  playTone(frequency = 500, duration = 0.08) {
+    if (!this.sound) return;
+
+    try {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (!AudioContextClass) return;
+
+      if (!this.audio) {
+        this.audio = new AudioContextClass();
+      }
+
+      if (this.audio.state === "suspended") {
+        this.audio.resume();
+      }
+
+      const oscillator = this.audio.createOscillator();
+      const gain = this.audio.createGain();
+
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency;
+
+      gain.gain.setValueAtTime(0.08, this.audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        this.audio.currentTime + duration
+      );
+
+      oscillator.connect(gain);
+      gain.connect(this.audio.destination);
+
+      oscillator.start();
+      oscillator.stop(this.audio.currentTime + duration);
+    } catch (error) {
+      console.log("Audio unavailable");
+    }
+  },
 
   toggleSound() {
     this.sound = !this.sound;
-    return this.sound;
-  },
 
-  pause() {
-    this.paused = true;
-  },
+    const btn = document.getElementById("soundBtn");
 
-  resume() {
-    this.paused = false;
-  },
-
-  getBestScore() {
-    return Number(localStorage.getItem("ssxBest") || 0);
-  },
-
-  saveBestScore(score) {
-    const best = this.getBestScore();
-
-    if (score > best) {
-      localStorage.setItem("ssxBest", score);
+    if (btn) {
+      btn.textContent = this.sound ? "🔊" : "🔇";
     }
   }
 };
 
-// Prevent accidental page scrolling
-document.addEventListener("keydown", (event) => {
-  if (["ArrowUp", "ArrowDown", " "].includes(event.key)) {
+// MAIN MENU
+$("startBtn").onclick = () => {
+  $("menu").style.display = "none";
+  $("game").style.display = "block";
+  SSXGame.start();
+};
+
+$("aboutBtn").onclick = () => {
+  $("aboutScreen").style.display = "flex";
+};
+
+$("closeAboutBtn").onclick = () => {
+  $("aboutScreen").style.display = "none";
+};
+
+// PAUSE SYSTEM
+$("pauseBtn").onclick = () => {
+  SSXGame.pause();
+};
+
+$("resumeBtn").onclick = () => {
+  SSXGame.resume();
+};
+
+// RESTART
+$("restartBtn").onclick = () => {
+  SSXGame.start();
+};
+
+$("playAgainBtn").onclick = () => {
+  SSXGame.start();
+};
+
+// MAIN MENU
+function returnToMenu() {
+  SSXGame.running = false;
+  SSXGame.paused = false;
+
+  cancelAnimationFrame(SSXGame.animation);
+
+  SSXGame.keys = {
+    left: false,
+    right: false,
+    fire: false
+  };
+
+  $("game").style.display = "none";
+  $("pauseScreen").style.display = "none";
+  $("gameOver").style.display = "none";
+  $("menu").style.display = "flex";
+}
+
+$("homeBtn").onclick = returnToMenu;
+$("gameHomeBtn").onclick = returnToMenu;
+
+// MOBILE CONTROLS
+function bindControl(id, key) {
+  const btn = $(id);
+
+  btn.addEventListener("pointerdown", event => {
+    event.preventDefault();
+
+    btn.setPointerCapture(event.pointerId);
+    SSXGame.keys[key] = true;
+  });
+
+  function release() {
+    SSXGame.keys[key] = false;
+  }
+
+  btn.addEventListener("pointerup", release);
+  btn.addEventListener("pointercancel", release);
+  btn.addEventListener("lostpointercapture", release);
+}
+
+bindControl("leftBtn", "left");
+bindControl("rightBtn", "right");
+bindControl("fireBtn", "fire");
+
+// KEYBOARD CONTROLS
+document.addEventListener("keydown", event => {
+  if (!SSXGame.running || SSXGame.paused) return;
+
+  if (
+    ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "]
+      .includes(event.key)
+  ) {
     event.preventDefault();
   }
-});
 
-// Game screen resize support
-window.addEventListener("resize", () => {
-  const canvas = document.getElementById("screen");
+  if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
+    SSXGame.keys.left = true;
+  }
 
-  if (canvas) {
-    canvas.width = window.innerWidth;
-    canvas.height = Math.max(300, window.innerHeight - 180);
+  if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
+    SSXGame.keys.right = true;
+  }
+
+  if (event.code === "Space") {
+    SSXGame.keys.fire = true;
   }
 });
 
-console.log("SPACE SHURIKEN X: Extra Systems Loaded!");
+document.addEventListener("keyup", event => {
+  if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
+    SSXGame.keys.left = false;
+  }
+
+  if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
+    SSXGame.keys.right = false;
+  }
+
+  if (event.code === "Space") {
+    SSXGame.keys.fire = false;
+  }
+});
+
+// SOUND BUTTON
+const soundBtn = document.createElement("button");
+
+soundBtn.id = "soundBtn";
+soundBtn.className = "small-btn";
+soundBtn.textContent = "🔊";
+
+$("hud").insertBefore(soundBtn, $("pauseBtn"));
+
+soundBtn.style.pointerEvents = "auto";
+
+soundBtn.onclick = () => {
+  SSX.toggleSound();
+};
+
+// AUTO PAUSE WHEN TAB IS HIDDEN
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && SSXGame.running && !SSXGame.paused) {
+    SSXGame.pause();
+  }
+});
+
+console.log("SPACE SHURIKEN X PROFESSIONAL SYSTEM LOADED");
