@@ -2,36 +2,366 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080817">
-  <title>SPACE SHURIKEN X</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SPACE SHURIKEN X</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #02040b;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+  touch-action: none;
+}
+
+#menu, #gameOver {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle, #102044, #02040b 70%);
+  z-index: 10;
+  gap: 20px;
+  text-align: center;
+}
+
+h1 {
+  color: #00eaff;
+  font-size: 35px;
+  text-shadow: 0 0 20px #00eaff;
+}
+
+button {
+  padding: 14px 35px;
+  background: #00d9ff;
+  color: #001018;
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+#game {
+  display: none;
+  width: 100vw;
+  height: 100dvh;
+  position: relative;
+}
+
+canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#hud {
+  position: absolute;
+  top: 15px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  font-weight: bold;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+#controls {
+  position: absolute;
+  bottom: 25px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 25px;
+}
+
+.ctrl {
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  background: #00d9ff55;
+  border: 2px solid #00eaff;
+  color: white;
+  font-size: 25px;
+  touch-action: none;
+}
+
+#gameOver {
+  display: none;
+}
+</style>
 </head>
+
 <body>
 
-  <main id="game">
-    <header class="topbar">
-      <h1>SPACE SHURIKEN <span>X</span></h1>
-      <p>GALACTIC ARCADE</p>
-    </header>
+<div id="menu">
+  <h1>SPACE SHURIKEN X</h1>
+  <p>DEFEND THE GALAXY</p>
+  <button onclick="startGame()">START GAME</button>
+  <p>Mobile Space Shooter</p>
+</div>
 
-    <section class="menu">
-      <div class="ship-icon">🚀</div>
-      <h2>SPACE SHURIKEN X</h2>
-      <p>DEFEND THE GALAXY</p>
+<div id="game">
+  <canvas id="canvas"></canvas>
 
-      <button id="startBtn">START GAME</button>
-      <button id="aboutBtn">ABOUT GAME</button>
+  <div id="hud">
+    <span>SCORE: <b id="score">0</b></span>
+    <span>❤️ HEALTH: <b id="health">100</b></span>
+    <span>LEVEL: <b id="level">1</b></span>
+  </div>
 
-      <small>VERSION 1.0 • MOBILE EDITION</small>
-    </section>
+  <div id="controls">
+    <button class="ctrl" id="left">◀</button>
+    <button class="ctrl" id="fire">✦</button>
+    <button class="ctrl" id="right">▶</button>
+  </div>
+</div>
 
-    <footer>
-      © 2026 SPACE SHURIKEN X
-    </footer>
-  </main>
+<div id="gameOver">
+  <h1>GAME OVER</h1>
+  <h2>YOUR SCORE: <span id="finalScore">0</span></h2>
+  <button onclick="startGame()">PLAY AGAIN</button>
+</div>
 
-  <script src="game.js"></script>
+<script>
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+let W, H, player, enemies, bullets, stars;
+let score = 0;
+let health = 100;
+let level = 1;
+let running = false;
+let frame = 0;
+let keys = {};
+let animation;
+
+function resize() {
+  W = canvas.width = innerWidth * devicePixelRatio;
+  H = canvas.height = innerHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  W = innerWidth;
+  H = innerHeight;
+}
+
+resize();
+addEventListener("resize", resize);
+
+function startGame() {
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("gameOver").style.display = "none";
+  document.getElementById("game").style.display = "block";
+
+  score = 0;
+  health = 100;
+  level = 1;
+  frame = 0;
+
+  player = {
+    x: W / 2,
+    y: H - 115,
+    size: 22,
+    speed: 6
+  };
+
+  enemies = [];
+  bullets = [];
+
+  stars = Array.from({length: 90}, () => ({
+    x: Math.random() * W,
+    y: Math.random() * H,
+    speed: Math.random() * 3 + 1
+  }));
+
+  running = true;
+  cancelAnimationFrame(animation);
+  update();
+}
+
+function drawPlayer() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  ctx.shadowBlur = 20;
+  ctx.shadowColor = "#00eaff";
+  ctx.fillStyle = "#00eaff";
+
+  ctx.beginPath();
+  ctx.moveTo(0,-25);
+  ctx.lineTo(19,20);
+  ctx.lineTo(0,12);
+  ctx.lineTo(-19,20);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "white";
+  ctx.beginPath();
+  ctx.arc(0,0,5,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function shoot() {
+  bullets.push({
+    x: player.x,
+    y: player.y - 25,
+    speed: 9
+  });
+}
+
+function spawnEnemy() {
+  enemies.push({
+    x: Math.random() * (W-50) + 25,
+    y: -30,
+    size: 17,
+    speed: 2 + level * 0.35
+  });
+}
+
+function drawEnemy(e) {
+  ctx.save();
+  ctx.shadowBlur = 15;
+  ctx.shadowColor = "#ff315c";
+  ctx.fillStyle = "#ff315c";
+
+  ctx.beginPath();
+  ctx.moveTo(e.x,e.y-17);
+  ctx.lineTo(e.x+18,e.y+12);
+  ctx.lineTo(e.x,e.y+6);
+  ctx.lineTo(e.x-18,e.y+12);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function update() {
+  if (!running) return;
+
+  ctx.clearRect(0,0,W,H);
+  frame++;
+
+  // Stars
+  ctx.fillStyle = "white";
+  stars.forEach(s => {
+    s.y += s.speed;
+    if(s.y > H) s.y = 0;
+    ctx.fillRect(s.x,s.y,2,2);
+  });
+
+  // Player movement
+  if(keys.left) player.x -= player.speed;
+  if(keys.right) player.x += player.speed;
+
+  player.x = Math.max(22,Math.min(W-22,player.x));
+
+  drawPlayer();
+
+  // Shooting
+  if(keys.fire && frame % 9 === 0) shoot();
+
+  bullets.forEach((b,i) => {
+    b.y -= b.speed;
+
+    ctx.fillStyle = "#00ffff";
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = "#00ffff";
+    ctx.fillRect(b.x-3,b.y,6,15);
+    ctx.shadowBlur = 0;
+
+    if(b.y < 0) bullets.splice(i,1);
+  });
+
+  // Enemies
+  if(frame % Math.max(15,55-level*3) === 0) {
+    spawnEnemy();
+  }
+
+  enemies.forEach((e,i) => {
+    e.y += e.speed;
+    drawEnemy(e);
+
+    // Player collision
+    if(Math.hypot(e.x-player.x,e.y-player.y) < 27) {
+      enemies.splice(i,1);
+      health -= 20;
+    }
+
+    // Bullet collision
+    bullets.forEach((b,j) => {
+      if(Math.hypot(e.x-b.x,e.y-b.y) < 22) {
+        enemies.splice(i,1);
+        bullets.splice(j,1);
+        score += 10;
+      }
+    });
+
+    if(e.y > H+30) {
+      enemies.splice(i,1);
+      health -= 5;
+    }
+  });
+
+  level = Math.floor(score/150)+1;
+
+  document.getElementById("score").textContent = score;
+  document.getElementById("health").textContent = health;
+  document.getElementById("level").textContent = level;
+
+  if(health <= 0) {
+    endGame();
+    return;
+  }
+
+  animation = requestAnimationFrame(update);
+}
+
+function endGame() {
+  running = false;
+  document.getElementById("finalScore").textContent = score;
+  document.getElementById("gameOver").style.display = "flex";
+}
+
+function bindButton(id,key) {
+  const btn = document.getElementById(id);
+
+  btn.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    keys[key] = true;
+  });
+
+  ["pointerup","pointercancel","pointerleave"].forEach(event => {
+    btn.addEventListener(event, () => keys[key] = false);
+  });
+}
+
+bindButton("left","left");
+bindButton("right","right");
+bindButton("fire","fire");
+
+document.addEventListener("keydown", e => {
+  if(e.key === "ArrowLeft" || e.key === "a") keys.left = true;
+  if(e.key === "ArrowRight" || e.key === "d") keys.right = true;
+  if(e.code === "Space") keys.fire = true;
+});
+
+document.addEventListener("keyup", e => {
+  if(e.key === "ArrowLeft" || e.key === "a") keys.left = false;
+  if(e.key === "ArrowRight" || e.key === "d") keys.right = false;
+  if(e.code === "Space") keys.fire = false;
+});
+</script>
+
 </body>
 </html>
