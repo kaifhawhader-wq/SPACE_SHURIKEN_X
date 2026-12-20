@@ -57,7 +57,8 @@ const SSXGame = {
   },
 
   start() {
-    this.resize();
+  $("game").style.display = "block";
+  this.resize();
 
     this.score = 0;
     this.health = 100;
