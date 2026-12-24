@@ -22,7 +22,6 @@ const SSXGame = {
   boss: null,
 
   keys: { left: false, right: false, fire: false },
-
   powers: { triple: 0, shield: 0, rapid: 0 },
 
   lastShot: 0,
@@ -123,7 +122,7 @@ const SSXGame = {
 
     this.enemies.push({
       x: 25 + Math.random() * Math.max(1, this.width - 50),
-      y: -30,
+      y: -35,
       size,
       hp: this.level > 4 ? 2 : 1,
       speed: 1.8 + Math.random() * 1.3 + this.level * 0.15,
@@ -133,6 +132,7 @@ const SSXGame = {
 
   spawnBoss() {
     if (this.boss) return;
+
     this.enemies = [];
 
     this.boss = {
@@ -155,12 +155,16 @@ const SSXGame = {
     const dy = this.player.y - this.boss.y;
     const length = Math.hypot(dx, dy) || 1;
 
-    this.enemyBullets.push({
-      x: this.boss.x,
-      y: this.boss.y + 25,
-      vx: dx / length * 3,
-      vy: dy / length * 3,
-      size: 10
+    const offsets = [-55, 0, 55];
+
+    offsets.forEach(offset => {
+      this.enemyBullets.push({
+        x: this.boss.x + offset,
+        y: this.boss.y + 30,
+        vx: dx / length * 2.5 + offset * 0.008,
+        vy: dy / length * 2.5,
+        size: 8
+      });
     });
   },
 
@@ -237,45 +241,109 @@ const SSXGame = {
     ctx.globalAlpha = 1;
   },
 
+  // FUTURISTIC FIGHTER JET
+  drawFighter(x, y, size, color, type = "player", angle = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.scale(size / 25, size / 25);
+
+    const enemy = type === "enemy";
+
+    // Engine glow
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 18;
+
+    ctx.fillStyle = enemy ? "#ff5b65" : "#00eaff";
+
+    // Left wing
+    ctx.beginPath();
+    ctx.moveTo(-5, -2);
+    ctx.lineTo(-27, 13);
+    ctx.lineTo(-20, 18);
+    ctx.lineTo(-5, 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right wing
+    ctx.beginPath();
+    ctx.moveTo(5, -2);
+    ctx.lineTo(27, 13);
+    ctx.lineTo(20, 18);
+    ctx.lineTo(5, 12);
+    ctx.closePath();
+    ctx.fill();
+
+    // Main body
+    ctx.fillStyle = enemy ? "#a51e48" : "#087baf";
+
+    ctx.beginPath();
+    ctx.moveTo(0, -29);
+    ctx.lineTo(7, -8);
+    ctx.lineTo(8, 17);
+    ctx.lineTo(0, 23);
+    ctx.lineTo(-8, 17);
+    ctx.lineTo(-7, -8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit
+    ctx.fillStyle = enemy ? "#ffb4c5" : "#b8ffff";
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12;
+
+    ctx.beginPath();
+    ctx.ellipse(0, -9, 4, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wing details
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = enemy ? "#ffb0bd" : "#a8ffff";
+    ctx.lineWidth = 1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(-6, 4);
+    ctx.lineTo(-20, 14);
+    ctx.moveTo(6, 4);
+    ctx.lineTo(20, 14);
+    ctx.stroke();
+
+    // Engine flames
+    ctx.fillStyle = enemy ? "#ff8a35" : "#00eaff";
+
+    ctx.beginPath();
+    ctx.moveTo(-5, 17);
+    ctx.lineTo(-3, 29 + Math.random() * 5);
+    ctx.lineTo(0, 19);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(5, 17);
+    ctx.lineTo(3, 29 + Math.random() * 5);
+    ctx.lineTo(0, 19);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  },
+
   drawPlayer() {
     const p = this.player;
-    ctx.save();
-    ctx.translate(p.x, p.y);
 
     if (this.powers.shield > this.frame) {
+      ctx.save();
       ctx.beginPath();
-      ctx.arc(0, 0, 36, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 39, 0, Math.PI * 2);
       ctx.strokeStyle = "#00eaff";
       ctx.lineWidth = 3;
       ctx.shadowColor = "#00eaff";
       ctx.shadowBlur = 20;
       ctx.stroke();
+      ctx.restore();
     }
 
-    ctx.shadowColor = "#00eaff";
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = "#00eaff";
-    ctx.beginPath();
-    ctx.moveTo(0, -27);
-    ctx.lineTo(19, 20);
-    ctx.lineTo(0, 12);
-    ctx.lineTo(-19, 20);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    ctx.arc(0, 0, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = "#ff9900";
-    ctx.beginPath();
-    ctx.moveTo(-7, 17);
-    ctx.lineTo(0, 32 + Math.random() * 8);
-    ctx.lineTo(7, 17);
-    ctx.fill();
-
-    ctx.restore();
+    this.drawFighter(p.x, p.y, 27, "#00eaff", "player");
   },
 
   drawEnemies() {
@@ -283,28 +351,23 @@ const SSXGame = {
       const e = this.enemies[i];
       e.y += e.speed;
 
-      ctx.save();
-      ctx.translate(e.x, e.y);
-      ctx.fillStyle = e.color;
-      ctx.shadowColor = e.color;
-      ctx.shadowBlur = 18;
-      ctx.beginPath();
-      ctx.moveTo(0, -e.size);
-      ctx.lineTo(e.size, e.size);
-      ctx.lineTo(0, e.size / 2);
-      ctx.lineTo(-e.size, e.size);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
+      this.drawFighter(
+        e.x,
+        e.y,
+        e.size,
+        e.color,
+        "enemy",
+        Math.PI
+      );
 
       let dead = false;
 
       for (let j = this.bullets.length - 1; j >= 0; j--) {
-        const b = this.bullets[j];
+        const bullet = this.bullets[j];
 
-        if (Math.hypot(e.x - b.x, e.y - b.y) < e.size + 10) {
+        if (Math.hypot(e.x - bullet.x, e.y - bullet.y) < e.size + 10) {
           this.bullets.splice(j, 1);
-          e.hp -= b.damage;
+          e.hp -= bullet.damage;
 
           if (e.hp <= 0) {
             this.explode(e.x, e.y, e.color);
@@ -336,13 +399,14 @@ const SSXGame = {
     }
   },
 
+  // LARGE FUTURISTIC BOSS WARSHIP
   drawBoss() {
     const b = this.boss;
     if (!b) return;
 
     b.x += b.speed * b.direction;
 
-    if (b.x > this.width - 50 || b.x < 50) {
+    if (b.x > this.width - 105 || b.x < 105) {
       b.direction *= -1;
     }
 
@@ -354,17 +418,108 @@ const SSXGame = {
     }
 
     ctx.save();
-    ctx.font = "58px Arial";
-    ctx.textAlign = "center";
-    ctx.shadowColor = "#ff315c";
+    ctx.translate(b.x, b.y);
+
+    // Main engine glow
+    ctx.shadowColor = "#ff174f";
     ctx.shadowBlur = 25;
-    ctx.fillText("👹", b.x, b.y);
+
+    // Left engine
+    ctx.fillStyle = "#ff315c";
+    ctx.fillRect(-83, -5, 22, 17);
+
+    // Right engine
+    ctx.fillRect(61, -5, 22, 17);
+
+    // Engine light
+    ctx.fillStyle = "#ffbd58";
+    ctx.fillRect(-79, -1, 14, 8);
+    ctx.fillRect(65, -1, 14, 8);
+
+    // Main wings
+    ctx.fillStyle = "#3b183b";
+
+    ctx.beginPath();
+    ctx.moveTo(-28, -10);
+    ctx.lineTo(-100, 25);
+    ctx.lineTo(-82, 43);
+    ctx.lineTo(-24, 25);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(28, -10);
+    ctx.lineTo(100, 25);
+    ctx.lineTo(82, 43);
+    ctx.lineTo(24, 25);
+    ctx.closePath();
+    ctx.fill();
+
+    // Main armor body
+    ctx.fillStyle = "#69233f";
+    ctx.beginPath();
+    ctx.moveTo(0, -55);
+    ctx.lineTo(34, -25);
+    ctx.lineTo(43, 30);
+    ctx.lineTo(0, 52);
+    ctx.lineTo(-43, 30);
+    ctx.lineTo(-34, -25);
+    ctx.closePath();
+    ctx.fill();
+
+    // Armor center
+    ctx.fillStyle = "#b52d54";
+    ctx.beginPath();
+    ctx.moveTo(0, -43);
+    ctx.lineTo(17, -18);
+    ctx.lineTo(22, 23);
+    ctx.lineTo(0, 36);
+    ctx.lineTo(-22, 23);
+    ctx.lineTo(-17, -18);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit
+    ctx.fillStyle = "#ffb4d0";
+    ctx.shadowColor = "#ff315c";
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.ellipse(0, -13, 10, 17, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cannons
+    ctx.shadowBlur = 10;
+    ctx.fillStyle = "#1b203b";
+
+    ctx.fillRect(-64, 15, 12, 31);
+    ctx.fillRect(-6, 25, 12, 29);
+    ctx.fillRect(52, 15, 12, 31);
+
+    // Cannon lights
+    ctx.fillStyle = "#ff5b35";
+    ctx.fillRect(-62, 39, 8, 8);
+    ctx.fillRect(-4, 47, 8, 7);
+    ctx.fillRect(54, 39, 8, 8);
+
+    // Wing lines
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "#ff668c";
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(-30, 2);
+    ctx.lineTo(-85, 27);
+    ctx.moveTo(30, 2);
+    ctx.lineTo(85, 27);
+    ctx.stroke();
+
     ctx.restore();
 
+    // Boss bullet collision
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const bullet = this.bullets[i];
 
-      if (Math.hypot(bullet.x - b.x, bullet.y - b.y) < 48) {
+      if (Math.hypot(bullet.x - b.x, bullet.y - b.y) < 85) {
         b.hp -= bullet.damage;
         this.bullets.splice(i, 1);
 
@@ -383,6 +538,7 @@ const SSXGame = {
   drawBullets() {
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
+
       b.x += b.vx;
       b.y -= b.speed;
 
@@ -401,29 +557,39 @@ const SSXGame = {
   drawEnemyBullets() {
     for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
       const b = this.enemyBullets[i];
+
       b.x += b.vx;
       b.y += b.vy;
 
       ctx.fillStyle = "#ff4d25";
       ctx.shadowColor = "#ff3300";
       ctx.shadowBlur = 20;
+
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
       ctx.fill();
+
       ctx.shadowBlur = 0;
 
       if (Math.hypot(b.x - this.player.x, b.y - this.player.y) < 28) {
         this.enemyBullets.splice(i, 1);
 
-        if (this.powers.shield <= this.frame && this.frame - this.lastHit > 35) {
+        if (
+          this.powers.shield <= this.frame &&
+          this.frame - this.lastHit > 35
+        ) {
           this.health = Math.max(0, this.health - 12);
           this.lastHit = this.frame;
         }
         continue;
       }
 
-      if (b.y > this.height + 30 || b.y < -30 ||
-          b.x < -30 || b.x > this.width + 30) {
+      if (
+        b.y > this.height + 30 ||
+        b.y < -30 ||
+        b.x < -30 ||
+        b.x > this.width + 30
+      ) {
         this.enemyBullets.splice(i, 1);
       }
     }
@@ -455,13 +621,16 @@ const SSXGame = {
         continue;
       }
 
-      if (g.y > this.height + 30) this.gifts.splice(i, 1);
+      if (g.y > this.height + 30) {
+        this.gifts.splice(i, 1);
+      }
     }
   },
 
   drawParticles() {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
+
       p.x += p.vx;
       p.y += p.vy;
       p.life--;
@@ -472,6 +641,7 @@ const SSXGame = {
 
       if (p.life <= 0) this.particles.splice(i, 1);
     }
+
     ctx.globalAlpha = 1;
   },
 
@@ -524,21 +694,27 @@ const SSXGame = {
     if (this.keys.left) this.player.x -= this.player.speed;
     if (this.keys.right) this.player.x += this.player.speed;
 
-    this.player.x = Math.max(25, Math.min(this.width - 25, this.player.x));
+    this.player.x = Math.max(
+      30,
+      Math.min(this.width - 30, this.player.x)
+    );
 
     this.drawPlayer();
 
     // AUTO FIRE SYSTEM
-const shotDelay = this.powers.rapid > this.frame ? 5 : 11;
+    const shotDelay = this.powers.rapid > this.frame ? 5 : 11;
 
-if (this.frame - this.lastShot >= shotDelay) {
-  this.shoot();
-  this.lastShot = this.frame;
-}
+    if (this.frame - this.lastShot >= shotDelay) {
+      this.shoot();
+      this.lastShot = this.frame;
+    }
 
     this.drawBullets();
 
-    if (this.frame - this.lastEnemy > Math.max(20, 55 - this.level * 2)) {
+    if (
+      this.frame - this.lastEnemy >
+      Math.max(20, 55 - this.level * 2)
+    ) {
       if (!this.boss) this.spawnEnemy();
       this.lastEnemy = this.frame;
     }
@@ -555,14 +731,18 @@ if (this.frame - this.lastShot >= shotDelay) {
 
     if (this.boss) {
       const b = this.boss;
+      const barWidth = 170;
+      const barX = (this.width - barWidth) / 2;
+
       ctx.fillStyle = "#333";
-      ctx.fillRect(this.width / 2 - 85, 105, 170, 7);
+      ctx.fillRect(barX, 35, barWidth, 8);
+
       ctx.fillStyle = "#ff315c";
       ctx.fillRect(
-        this.width / 2 - 85,
-        105,
-        170 * Math.max(0, b.hp / b.maxHp),
-        7
+        barX,
+        35,
+        barWidth * Math.max(0, b.hp / b.maxHp),
+        8
       );
     }
 
