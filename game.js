@@ -1,7 +1,6 @@
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
-
 const $ = id => document.getElementById(id);
 
 const SSXGame = {
@@ -22,23 +21,15 @@ const SSXGame = {
   gifts: [],
   boss: null,
 
-  keys: {
-    left: false,
-    right: false
-  },
+  keys: { left: false, right: false, fire: false },
 
-  powers: {
-    triple: 0,
-    shield: 0,
-    rapid: 0
-  },
+  powers: { triple: 0, shield: 0, rapid: 0 },
 
   lastShot: 0,
   lastHit: 0,
   lastEnemy: 0,
   nextBoss: 1200,
   animation: null,
-
   width: 0,
   height: 0,
 
@@ -71,16 +62,8 @@ const SSXGame = {
     this.gifts = [];
     this.boss = null;
 
-    this.powers = {
-      triple: 0,
-      shield: 0,
-      rapid: 0
-    };
-
-    this.keys = {
-      left: false,
-      right: false
-    };
+    this.powers = { triple: 0, shield: 0, rapid: 0 };
+    this.keys = { left: false, right: false, fire: false };
 
     this.player = {
       x: this.width / 2,
@@ -120,8 +103,7 @@ const SSXGame = {
 
   shoot() {
     const positions = this.powers.triple > this.frame
-      ? [-1, 0, 1]
-      : [0];
+      ? [-1, 0, 1] : [0];
 
     positions.forEach(direction => {
       this.bullets.push({
@@ -140,7 +122,7 @@ const SSXGame = {
     const size = 16 + Math.random() * 7;
 
     this.enemies.push({
-      x: 25 + Math.random() * (this.width - 50),
+      x: 25 + Math.random() * Math.max(1, this.width - 50),
       y: -30,
       size,
       hp: this.level > 4 ? 2 : 1,
@@ -151,7 +133,6 @@ const SSXGame = {
 
   spawnBoss() {
     if (this.boss) return;
-
     this.enemies = [];
 
     this.boss = {
@@ -189,8 +170,7 @@ const SSXGame = {
       const speed = 1 + Math.random() * 4;
 
       this.particles.push({
-        x,
-        y,
+        x, y,
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         life: 25,
@@ -207,33 +187,19 @@ const SSXGame = {
     const types = ["triple", "shield", "health", "rapid"];
     const type = types[Math.floor(Math.random() * types.length)];
 
-    this.gifts.push({
-      x,
-      y,
-      type,
-      speed: 2
-    });
+    this.gifts.push({ x, y, type, speed: 2 });
   },
 
   activateGift(type) {
-    if (type === "triple") {
-      this.powers.triple = this.frame + 600;
-    }
-
-    if (type === "shield") {
-      this.powers.shield = this.frame + 600;
-    }
-
-    if (type === "rapid") {
-      this.powers.rapid = this.frame + 600;
-    }
+    if (type === "triple") this.powers.triple = this.frame + 600;
+    if (type === "shield") this.powers.shield = this.frame + 600;
+    if (type === "rapid") this.powers.rapid = this.frame + 600;
 
     if (type === "health") {
       this.health = Math.min(100, this.health + 30);
     }
 
     if (window.SSX) SSX.playTone(900, 0.15);
-
     this.updateHUD();
   },
 
@@ -241,7 +207,6 @@ const SSXGame = {
     $("score").textContent = this.score;
     $("health").textContent = this.health;
     $("best").textContent = this.best;
-
     $("healthBar").style.width = this.health + "%";
 
     const active = [];
@@ -255,7 +220,7 @@ const SSXGame = {
   },
 
   drawStars() {
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#fff";
 
     this.stars.forEach(s => {
       s.y += s.speed;
@@ -274,7 +239,6 @@ const SSXGame = {
 
   drawPlayer() {
     const p = this.player;
-
     ctx.save();
     ctx.translate(p.x, p.y);
 
@@ -290,7 +254,6 @@ const SSXGame = {
 
     ctx.shadowColor = "#00eaff";
     ctx.shadowBlur = 20;
-
     ctx.fillStyle = "#00eaff";
     ctx.beginPath();
     ctx.moveTo(0, -27);
@@ -300,7 +263,7 @@ const SSXGame = {
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle = "#fff";
     ctx.beginPath();
     ctx.arc(0, 0, 5, 0, Math.PI * 2);
     ctx.fill();
@@ -318,7 +281,6 @@ const SSXGame = {
   drawEnemies() {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-
       e.y += e.speed;
 
       ctx.save();
@@ -326,7 +288,6 @@ const SSXGame = {
       ctx.fillStyle = e.color;
       ctx.shadowColor = e.color;
       ctx.shadowBlur = 18;
-
       ctx.beginPath();
       ctx.moveTo(0, -e.size);
       ctx.lineTo(e.size, e.size);
@@ -365,7 +326,6 @@ const SSXGame = {
         if (this.powers.shield <= this.frame) {
           this.health = Math.max(0, this.health - 15);
         }
-
         continue;
       }
 
@@ -423,7 +383,6 @@ const SSXGame = {
   drawBullets() {
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
-
       b.x += b.vx;
       b.y -= b.speed;
 
@@ -442,7 +401,6 @@ const SSXGame = {
   drawEnemyBullets() {
     for (let i = this.enemyBullets.length - 1; i >= 0; i--) {
       const b = this.enemyBullets[i];
-
       b.x += b.vx;
       b.y += b.vy;
 
@@ -461,7 +419,6 @@ const SSXGame = {
           this.health = Math.max(0, this.health - 12);
           this.lastHit = this.frame;
         }
-
         continue;
       }
 
@@ -482,7 +439,6 @@ const SSXGame = {
 
     for (let i = this.gifts.length - 1; i >= 0; i--) {
       const g = this.gifts[i];
-
       g.y += g.speed;
 
       ctx.font = "27px Arial";
@@ -499,16 +455,13 @@ const SSXGame = {
         continue;
       }
 
-      if (g.y > this.height + 30) {
-        this.gifts.splice(i, 1);
-      }
+      if (g.y > this.height + 30) this.gifts.splice(i, 1);
     }
   },
 
   drawParticles() {
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
-
       p.x += p.vx;
       p.y += p.vy;
       p.life--;
@@ -517,11 +470,8 @@ const SSXGame = {
       ctx.fillStyle = p.color;
       ctx.fillRect(p.x, p.y, 4, 4);
 
-      if (p.life <= 0) {
-        this.particles.splice(i, 1);
-      }
+      if (p.life <= 0) this.particles.splice(i, 1);
     }
-
     ctx.globalAlpha = 1;
   },
 
@@ -531,6 +481,7 @@ const SSXGame = {
     this.paused = true;
     this.keys.left = false;
     this.keys.right = false;
+    this.keys.fire = false;
 
     $("pauseScreen").style.display = "flex";
   },
@@ -546,6 +497,7 @@ const SSXGame = {
   end() {
     this.running = false;
     this.paused = false;
+    this.keys.fire = false;
 
     cancelAnimationFrame(this.animation);
 
@@ -572,17 +524,14 @@ const SSXGame = {
     if (this.keys.left) this.player.x -= this.player.speed;
     if (this.keys.right) this.player.x += this.player.speed;
 
-    this.player.x = Math.max(
-      25,
-      Math.min(this.width - 25, this.player.x)
-    );
+    this.player.x = Math.max(25, Math.min(this.width - 25, this.player.x));
 
     this.drawPlayer();
 
-    // AUTO FIRE
+    // HOLD TO FIRE
     const shotDelay = this.powers.rapid > this.frame ? 5 : 11;
 
-    if (this.frame - this.lastShot >= shotDelay) {
+    if (this.keys.fire && this.frame - this.lastShot >= shotDelay) {
       this.shoot();
       this.lastShot = this.frame;
     }
@@ -606,10 +555,8 @@ const SSXGame = {
 
     if (this.boss) {
       const b = this.boss;
-
       ctx.fillStyle = "#333";
       ctx.fillRect(this.width / 2 - 85, 105, 170, 7);
-
       ctx.fillStyle = "#ff315c";
       ctx.fillRect(
         this.width / 2 - 85,
@@ -620,7 +567,6 @@ const SSXGame = {
     }
 
     this.level = Math.floor(this.score / 150) + 1;
-
     this.updateHUD();
 
     if (this.health <= 0) {
