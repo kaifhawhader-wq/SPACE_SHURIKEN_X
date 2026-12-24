@@ -25,7 +25,9 @@
 
           if (!AudioContextClass) return;
 
-          if (!this.audio) this.audio = new AudioContextClass();
+          if (!this.audio) {
+            this.audio = new AudioContextClass();
+          }
 
           if (this.audio.state === "suspended") {
             this.audio.resume();
@@ -62,12 +64,13 @@
 
     window.SSX = SSX;
 
+    // REQUIRED HTML ELEMENTS
     const required = [
       "menu", "game", "canvas", "startBtn", "aboutBtn",
       "aboutScreen", "closeAboutBtn", "pauseBtn",
       "pauseScreen", "resumeBtn", "restartBtn", "homeBtn",
       "gameOver", "playAgainBtn", "gameHomeBtn", "hud",
-      "fireBtn", "score", "best", "health", "healthBar",
+      "score", "best", "health", "healthBar",
       "powerInfo", "finalScore"
     ];
 
@@ -79,11 +82,13 @@
       }
     }
 
+    // START GAME
     $("startBtn").addEventListener("click", () => {
       $("menu").style.display = "none";
       game.start();
     });
 
+    // ABOUT
     $("aboutBtn").addEventListener("click", () => {
       $("aboutScreen").style.display = "flex";
     });
@@ -92,10 +97,16 @@
       $("aboutScreen").style.display = "none";
     });
 
-    $("pauseBtn").addEventListener("click", () => game.pause());
+    // PAUSE
+    $("pauseBtn").addEventListener("click", () => {
+      game.pause();
+    });
 
-    $("resumeBtn").addEventListener("click", () => game.resume());
+    $("resumeBtn").addEventListener("click", () => {
+      game.resume();
+    });
 
+    // RESTART
     function restartGame() {
       $("pauseScreen").style.display = "none";
       $("gameOver").style.display = "none";
@@ -105,14 +116,18 @@
     $("restartBtn").addEventListener("click", restartGame);
     $("playAgainBtn").addEventListener("click", restartGame);
 
+    // MAIN MENU
     function returnToMenu() {
       game.running = false;
       game.paused = false;
-      game.keys.fire = false;
 
       cancelAnimationFrame(game.animation);
 
-      game.keys = { left: false, right: false, fire: false };
+      game.keys = {
+        left: false,
+        right: false,
+        fire: false
+      };
 
       $("game").style.display = "none";
       $("pauseScreen").style.display = "none";
@@ -123,27 +138,7 @@
     $("homeBtn").addEventListener("click", returnToMenu);
     $("gameHomeBtn").addEventListener("click", returnToMenu);
 
-    // FIRE BUTTON
-    const fireBtn = $("fireBtn");
-
-    function stopFire() {
-      game.keys.fire = false;
-    }
-
-    fireBtn.addEventListener("pointerdown", event => {
-      event.preventDefault();
-
-      if (!game.running || game.paused) return;
-
-      game.keys.fire = true;
-      fireBtn.setPointerCapture(event.pointerId);
-    });
-
-    fireBtn.addEventListener("pointerup", stopFire);
-    fireBtn.addEventListener("pointercancel", stopFire);
-    fireBtn.addEventListener("lostpointercapture", stopFire);
-
-    // DRAG TO MOVE SHIP
+    // MOBILE TOUCH CONTROL: DRAG TO MOVE
     const canvas = $("canvas");
     let dragging = false;
 
@@ -154,6 +149,7 @@
       canvas.setPointerCapture(event.pointerId);
 
       const rect = canvas.getBoundingClientRect();
+
       game.player.x = Math.max(
         25,
         Math.min(game.width - 25, event.clientX - rect.left)
@@ -183,39 +179,44 @@
     document.addEventListener("keydown", event => {
       if (!game.running || game.paused) return;
 
-      if (["ArrowLeft", "ArrowRight", " "].includes(event.key)) {
+      if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
         event.preventDefault();
       }
 
-      if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
+      if (
+        event.key === "ArrowLeft" ||
+        event.key.toLowerCase() === "a"
+      ) {
         game.keys.left = true;
       }
 
-      if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
+      if (
+        event.key === "ArrowRight" ||
+        event.key.toLowerCase() === "d"
+      ) {
         game.keys.right = true;
-      }
-
-      if (event.code === "Space") {
-        game.keys.fire = true;
       }
     });
 
     document.addEventListener("keyup", event => {
-      if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
+      if (
+        event.key === "ArrowLeft" ||
+        event.key.toLowerCase() === "a"
+      ) {
         game.keys.left = false;
       }
 
-      if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
+      if (
+        event.key === "ArrowRight" ||
+        event.key.toLowerCase() === "d"
+      ) {
         game.keys.right = false;
-      }
-
-      if (event.code === "Space") {
-        game.keys.fire = false;
       }
     });
 
     // SOUND BUTTON
     const soundBtn = document.createElement("button");
+
     soundBtn.id = "soundBtn";
     soundBtn.className = "small-btn";
     soundBtn.textContent = "🔊";
@@ -223,9 +224,11 @@
 
     $("hud").insertBefore(soundBtn, $("pauseBtn"));
 
-    soundBtn.addEventListener("click", () => SSX.toggleSound());
+    soundBtn.addEventListener("click", () => {
+      SSX.toggleSound();
+    });
 
-    // AUTO PAUSE
+    // AUTO PAUSE WHEN LEAVING THE GAME
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && game.running && !game.paused) {
         game.pause();
@@ -236,7 +239,10 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initializeGame);
+    document.addEventListener(
+      "DOMContentLoaded",
+      initializeGame
+    );
   } else {
     initializeGame();
   }
