@@ -5,48 +5,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#02040b">
-
   <title>SPACE SHURIKEN X</title>
-
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
   <section id="menu" class="screen">
     <div class="logo">SPACE <span>SHURIKEN</span> X</div>
     <div class="subtitle">DEFEND THE GALAXY</div>
-
     <div class="ship-preview">🚀</div>
-
     <button id="startBtn" class="main-btn">START GAME</button>
     <button id="aboutBtn" class="secondary-btn">ABOUT GAME</button>
-
-    <div class="menu-footer">
-      PROFESSIONAL SPACE SHOOTER
-    </div>
+    <div class="menu-footer">PROFESSIONAL SPACE SHOOTER</div>
   </section>
 
   <main id="game">
-
     <canvas id="canvas"></canvas>
 
     <header id="hud">
-      <div class="hud-item">
-        SCORE
-        <strong id="score">0</strong>
-      </div>
-
-      <div class="hud-item">
-        BEST
-        <strong id="best">0</strong>
-      </div>
-
-      <div class="hud-item">
-        HEALTH
-        <strong id="health">100</strong>
-      </div>
-
+      <div class="hud-item">SCORE<strong id="score">0</strong></div>
+      <div class="hud-item">BEST<strong id="best">0</strong></div>
+      <div class="hud-item">HEALTH<strong id="health">100</strong></div>
       <button id="pauseBtn" class="small-btn">Ⅱ</button>
     </header>
 
@@ -57,9 +36,10 @@
     <div id="powerInfo">POWER: NORMAL</div>
 
     <div id="controls">
-      <button class="ctrl" id="leftBtn">◀</button>
-      
-      <button class="ctrl" id="rightBtn">▶</button>
+      <button id="fireBtn" type="button">
+        <span>FIRE</span>
+        <small>HOLD TO SHOOT</small>
+      </button>
     </div>
 
     <div id="pauseScreen" class="overlay">
@@ -76,7 +56,6 @@
       <button id="playAgainBtn" class="main-btn">PLAY AGAIN</button>
       <button id="gameHomeBtn" class="secondary-btn">MAIN MENU</button>
     </div>
-
   </main>
 
   <div id="aboutScreen" class="overlay">
@@ -86,9 +65,7 @@
     <button id="closeAboutBtn" class="main-btn">BACK</button>
   </div>
 
-  <!-- JAVASCRIPT FILES -->
   <script src="./game.js"></script>
   <script src="./script.js"></script>
-
 </body>
 </html>
