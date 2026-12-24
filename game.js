@@ -528,13 +528,13 @@ const SSXGame = {
 
     this.drawPlayer();
 
-    // HOLD TO FIRE
-    const shotDelay = this.powers.rapid > this.frame ? 5 : 11;
+    // AUTO FIRE SYSTEM
+const shotDelay = this.powers.rapid > this.frame ? 5 : 11;
 
-    if (this.keys.fire && this.frame - this.lastShot >= shotDelay) {
-      this.shoot();
-      this.lastShot = this.frame;
-    }
+if (this.frame - this.lastShot >= shotDelay) {
+  this.shoot();
+  this.lastShot = this.frame;
+}
 
     this.drawBullets();
 
