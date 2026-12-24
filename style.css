@@ -53,7 +53,8 @@ button {
   margin: 20px;
 }
 
-.main-btn, .secondary-btn {
+.main-btn,
+.secondary-btn {
   width: 210px;
   padding: 15px;
   border-radius: 10px;
@@ -165,44 +166,7 @@ button {
   color: #00eaff;
   font-size: 11px;
   font-weight: bold;
-}
-
-#controls {
-  position: absolute;
-  bottom: 25px;
-  right: 20px;
-  z-index: 10;
   pointer-events: none;
-}
-
-#fireBtn {
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  border: 3px solid #00eaff;
-  background: linear-gradient(145deg, #123b62, #071525);
-  color: white;
-  box-shadow: 0 0 18px #00eaff;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
-  font-size: 19px;
-  font-weight: 900;
-  touch-action: none;
-  user-select: none;
-  pointer-events: auto;
-}
-
-#fireBtn small {
-  font-size: 8px;
-  color: #00eaff;
-}
-
-#fireBtn:active {
-  transform: scale(0.92);
-  background: #075477;
 }
 
 .overlay {
