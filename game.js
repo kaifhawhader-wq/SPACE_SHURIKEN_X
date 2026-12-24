@@ -24,8 +24,7 @@ const SSXGame = {
 
   keys: {
     left: false,
-    right: false,
-    fire: false
+    right: false
   },
 
   powers: {
@@ -57,8 +56,8 @@ const SSXGame = {
   },
 
   start() {
-  $("game").style.display = "block";
-  this.resize();
+    $("game").style.display = "block";
+    this.resize();
 
     this.score = 0;
     this.health = 100;
@@ -80,8 +79,7 @@ const SSXGame = {
 
     this.keys = {
       left: false,
-      right: false,
-      fire: false
+      right: false
     };
 
     this.player = {
@@ -531,6 +529,9 @@ const SSXGame = {
     if (!this.running) return;
 
     this.paused = true;
+    this.keys.left = false;
+    this.keys.right = false;
+
     $("pauseScreen").style.display = "flex";
   },
 
@@ -578,9 +579,10 @@ const SSXGame = {
 
     this.drawPlayer();
 
+    // AUTO FIRE
     const shotDelay = this.powers.rapid > this.frame ? 5 : 11;
 
-    if (this.keys.fire && this.frame - this.lastShot >= shotDelay) {
+    if (this.frame - this.lastShot >= shotDelay) {
       this.shoot();
       this.lastShot = this.frame;
     }
@@ -605,7 +607,6 @@ const SSXGame = {
     if (this.boss) {
       const b = this.boss;
 
-      // Boss health indicator
       ctx.fillStyle = "#333";
       ctx.fillRect(this.width / 2 - 85, 105, 170, 7);
 
@@ -634,5 +635,5 @@ const SSXGame = {
 window.SSXGame = SSXGame;
 
 window.addEventListener("resize", () => {
-  SSXGame.resize();
+  if (SSXGame.running) SSXGame.resize();
 });
