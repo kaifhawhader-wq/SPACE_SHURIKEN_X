@@ -4,62 +4,175 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#02040b">
+  <meta name="theme-color" content="#050916">
+  <meta name="description" content="SPACE SHURIKEN X - Defend the galaxy in an ultimate space shooter.">
   <title>SPACE SHURIKEN X</title>
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
+  <!-- MAIN MENU -->
   <section id="menu" class="screen">
-    <div class="logo">SPACE <span>SHURIKEN</span> X</div>
+    <div class="menu-top">GALACTIC DEFENSE SYSTEM</div>
+
+    <div class="logo">
+      SPACE
+      <span>SHURIKEN</span>
+      <b>X</b>
+    </div>
+
     <div class="subtitle">DEFEND THE GALAXY</div>
-    <div class="ship-preview">🚀</div>
-    <button id="startBtn" class="main-btn">START GAME</button>
-    <button id="aboutBtn" class="secondary-btn">ABOUT GAME</button>
-    <div class="menu-footer">PROFESSIONAL SPACE SHOOTER</div>
+
+    <div class="ship-preview">
+      <div class="preview-glow"></div>
+      <div class="preview-ship">✦</div>
+    </div>
+
+    <div class="menu-description">
+      Prepare your fighter. Destroy enemies.<br>
+      Defeat the ultimate boss.
+    </div>
+
+    <button id="startBtn" class="main-btn">
+      <span>START GAME</span>
+      <span>➜</span>
+    </button>
+
+    <button id="aboutBtn" class="secondary-btn">
+      ABOUT GAME
+    </button>
+
+    <div class="menu-footer">
+      <span>SPACE SHURIKEN X</span>
+      <span>VERSION 2.0</span>
+    </div>
   </section>
 
+
+  <!-- GAME AREA -->
   <main id="game">
+
     <canvas id="canvas"></canvas>
 
+    <!-- HUD -->
     <header id="hud">
-      <div class="hud-item">SCORE<strong id="score">0</strong></div>
-      <div class="hud-item">BEST<strong id="best">0</strong></div>
-      <div class="hud-item">HEALTH<strong id="health">100</strong></div>
-      <button id="pauseBtn" class="small-btn">Ⅱ</button>
+
+      <div class="hud-item">
+        <span>SCORE</span>
+        <strong id="score">0</strong>
+      </div>
+
+      <div class="hud-item">
+        <span>BEST</span>
+        <strong id="best">0</strong>
+      </div>
+
+      <div class="hud-item">
+        <span>HEALTH</span>
+        <strong id="health">100</strong>
+      </div>
+
+      <button id="pauseBtn" class="small-btn" type="button">
+        Ⅱ
+      </button>
+
     </header>
 
+    <!-- HEALTH BAR -->
     <div id="healthTrack">
       <div id="healthBar"></div>
     </div>
 
+    <!-- POWER STATUS -->
     <div id="powerInfo">POWER: NORMAL</div>
 
+    <div class="control-hint">
+      DRAG TO MOVE • AUTO FIRE
+    </div>
 
+
+    <!-- PAUSE SCREEN -->
     <div id="pauseScreen" class="overlay">
+
+      <div class="overlay-tag">SYSTEM PAUSED</div>
+
       <h1>PAUSED</h1>
-      <button id="resumeBtn" class="main-btn">RESUME</button>
-      <button id="restartBtn" class="secondary-btn">RESTART</button>
-      <button id="homeBtn" class="secondary-btn">MAIN MENU</button>
+
+      <p>Your mission is waiting.</p>
+
+      <button id="resumeBtn" class="main-btn">
+        RESUME GAME
+      </button>
+
+      <button id="restartBtn" class="secondary-btn">
+        RESTART
+      </button>
+
+      <button id="homeBtn" class="secondary-btn">
+        MAIN MENU
+      </button>
+
     </div>
 
+
+    <!-- GAME OVER -->
     <div id="gameOver" class="overlay">
+
+      <div class="overlay-tag">MISSION FAILED</div>
+
       <h1 class="danger">GAME OVER</h1>
+
       <p>YOUR FINAL SCORE</p>
+
       <h2 id="finalScore">0</h2>
-      <button id="playAgainBtn" class="main-btn">PLAY AGAIN</button>
-      <button id="gameHomeBtn" class="secondary-btn">MAIN MENU</button>
+
+      <button id="playAgainBtn" class="main-btn">
+        PLAY AGAIN
+      </button>
+
+      <button id="gameHomeBtn" class="secondary-btn">
+        MAIN MENU
+      </button>
+
     </div>
+
   </main>
 
+
+  <!-- ABOUT SCREEN -->
   <div id="aboutScreen" class="overlay">
+
+    <div class="overlay-tag">GAME INFORMATION</div>
+
     <h1>ABOUT GAME</h1>
-    <p>SPACE SHURIKEN X</p>
-    <p>Defend the galaxy from enemies and bosses.</p>
-    <button id="closeAboutBtn" class="main-btn">BACK</button>
+
+    <div class="about-logo">
+      SPACE <span>SHURIKEN X</span>
+    </div>
+
+    <p>
+      Defend the galaxy from enemy fighters
+      and powerful boss warships.
+    </p>
+
+    <div class="about-features">
+      <div>✦ AUTO FIRE SYSTEM</div>
+      <div>✦ BOSS BATTLE</div>
+      <div>✦ POWER-UP SYSTEM</div>
+      <div>✦ MOBILE TOUCH CONTROL</div>
+    </div>
+
+    <button id="closeAboutBtn" class="main-btn">
+      BACK TO MENU
+    </button>
+
   </div>
 
+
+  <!-- GAME ENGINE -->
   <script src="./game.js"></script>
   <script src="./script.js"></script>
+
 </body>
 </html>
