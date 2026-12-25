@@ -67,7 +67,7 @@ const SSXGame = {
     this.player = {
       x: this.width / 2,
       y: this.height - 120,
-      speed: 5.5
+      speed: 6
     };
 
     this.stars = Array.from({ length: 110 }, () => ({
@@ -101,8 +101,10 @@ const SSXGame = {
   },
 
   shoot() {
-    const positions = this.powers.triple > this.frame
-      ? [-1, 0, 1] : [0];
+    if (!this.player) return;
+
+    const triple = this.powers.triple > this.frame;
+    const positions = triple ? [-1, 0, 1] : [0];
 
     positions.forEach(direction => {
       this.bullets.push({
@@ -149,15 +151,13 @@ const SSXGame = {
   },
 
   bossShoot() {
-    if (!this.boss) return;
+    if (!this.boss || !this.player) return;
 
     const dx = this.player.x - this.boss.x;
     const dy = this.player.y - this.boss.y;
     const length = Math.hypot(dx, dy) || 1;
 
-    const offsets = [-55, 0, 55];
-
-    offsets.forEach(offset => {
+    [-55, 0, 55].forEach(offset => {
       this.enemyBullets.push({
         x: this.boss.x + offset,
         y: this.boss.y + 30,
@@ -241,7 +241,6 @@ const SSXGame = {
     ctx.globalAlpha = 1;
   },
 
-  // FUTURISTIC FIGHTER JET
   drawFighter(x, y, size, color, type = "player", angle = 0) {
     ctx.save();
     ctx.translate(x, y);
@@ -250,13 +249,11 @@ const SSXGame = {
 
     const enemy = type === "enemy";
 
-    // Engine glow
     ctx.shadowColor = color;
     ctx.shadowBlur = 18;
 
     ctx.fillStyle = enemy ? "#ff5b65" : "#00eaff";
 
-    // Left wing
     ctx.beginPath();
     ctx.moveTo(-5, -2);
     ctx.lineTo(-27, 13);
@@ -265,7 +262,6 @@ const SSXGame = {
     ctx.closePath();
     ctx.fill();
 
-    // Right wing
     ctx.beginPath();
     ctx.moveTo(5, -2);
     ctx.lineTo(27, 13);
@@ -274,7 +270,6 @@ const SSXGame = {
     ctx.closePath();
     ctx.fill();
 
-    // Main body
     ctx.fillStyle = enemy ? "#a51e48" : "#087baf";
 
     ctx.beginPath();
@@ -287,16 +282,12 @@ const SSXGame = {
     ctx.closePath();
     ctx.fill();
 
-    // Cockpit
     ctx.fillStyle = enemy ? "#ffb4c5" : "#b8ffff";
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 12;
 
     ctx.beginPath();
     ctx.ellipse(0, -9, 4, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Wing details
     ctx.shadowBlur = 0;
     ctx.strokeStyle = enemy ? "#ffb0bd" : "#a8ffff";
     ctx.lineWidth = 1.5;
@@ -308,19 +299,20 @@ const SSXGame = {
     ctx.lineTo(20, 14);
     ctx.stroke();
 
-    // Engine flames
     ctx.fillStyle = enemy ? "#ff8a35" : "#00eaff";
+
+    const flame = 29 + Math.random() * 5;
 
     ctx.beginPath();
     ctx.moveTo(-5, 17);
-    ctx.lineTo(-3, 29 + Math.random() * 5);
+    ctx.lineTo(-3, flame);
     ctx.lineTo(0, 19);
     ctx.closePath();
     ctx.fill();
 
     ctx.beginPath();
     ctx.moveTo(5, 17);
-    ctx.lineTo(3, 29 + Math.random() * 5);
+    ctx.lineTo(3, flame);
     ctx.lineTo(0, 19);
     ctx.closePath();
     ctx.fill();
@@ -351,14 +343,7 @@ const SSXGame = {
       const e = this.enemies[i];
       e.y += e.speed;
 
-      this.drawFighter(
-        e.x,
-        e.y,
-        e.size,
-        e.color,
-        "enemy",
-        Math.PI
-      );
+      this.drawFighter(e.x, e.y, e.size, e.color, "enemy", Math.PI);
 
       let dead = false;
 
@@ -399,7 +384,6 @@ const SSXGame = {
     }
   },
 
-  // LARGE FUTURISTIC BOSS WARSHIP
   drawBoss() {
     const b = this.boss;
     if (!b) return;
@@ -420,23 +404,17 @@ const SSXGame = {
     ctx.save();
     ctx.translate(b.x, b.y);
 
-    // Main engine glow
     ctx.shadowColor = "#ff174f";
     ctx.shadowBlur = 25;
 
-    // Left engine
     ctx.fillStyle = "#ff315c";
     ctx.fillRect(-83, -5, 22, 17);
-
-    // Right engine
     ctx.fillRect(61, -5, 22, 17);
 
-    // Engine light
     ctx.fillStyle = "#ffbd58";
     ctx.fillRect(-79, -1, 14, 8);
     ctx.fillRect(65, -1, 14, 8);
 
-    // Main wings
     ctx.fillStyle = "#3b183b";
 
     ctx.beginPath();
@@ -455,7 +433,6 @@ const SSXGame = {
     ctx.closePath();
     ctx.fill();
 
-    // Main armor body
     ctx.fillStyle = "#69233f";
     ctx.beginPath();
     ctx.moveTo(0, -55);
@@ -467,7 +444,6 @@ const SSXGame = {
     ctx.closePath();
     ctx.fill();
 
-    // Armor center
     ctx.fillStyle = "#b52d54";
     ctx.beginPath();
     ctx.moveTo(0, -43);
@@ -479,15 +455,14 @@ const SSXGame = {
     ctx.closePath();
     ctx.fill();
 
-    // Cockpit
     ctx.fillStyle = "#ffb4d0";
     ctx.shadowColor = "#ff315c";
     ctx.shadowBlur = 18;
+
     ctx.beginPath();
     ctx.ellipse(0, -13, 10, 17, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cannons
     ctx.shadowBlur = 10;
     ctx.fillStyle = "#1b203b";
 
@@ -495,13 +470,11 @@ const SSXGame = {
     ctx.fillRect(-6, 25, 12, 29);
     ctx.fillRect(52, 15, 12, 31);
 
-    // Cannon lights
     ctx.fillStyle = "#ff5b35";
     ctx.fillRect(-62, 39, 8, 8);
     ctx.fillRect(-4, 47, 8, 7);
     ctx.fillRect(54, 39, 8, 8);
 
-    // Wing lines
     ctx.shadowBlur = 0;
     ctx.strokeStyle = "#ff668c";
     ctx.lineWidth = 2;
@@ -515,7 +488,6 @@ const SSXGame = {
 
     ctx.restore();
 
-    // Boss bullet collision
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const bullet = this.bullets[i];
 
@@ -701,7 +673,6 @@ const SSXGame = {
 
     this.drawPlayer();
 
-    // AUTO FIRE SYSTEM
     const shotDelay = this.powers.rapid > this.frame ? 5 : 11;
 
     if (this.frame - this.lastShot >= shotDelay) {
