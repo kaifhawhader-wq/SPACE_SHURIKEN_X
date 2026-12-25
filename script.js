@@ -12,6 +12,23 @@
 
     const game = window.SSXGame;
 
+    const required = [
+      "menu", "game", "canvas", "startBtn", "aboutBtn",
+      "aboutScreen", "closeAboutBtn", "pauseBtn",
+      "pauseScreen", "resumeBtn", "restartBtn", "homeBtn",
+      "gameOver", "playAgainBtn", "gameHomeBtn", "hud",
+      "score", "best", "health", "healthBar",
+      "powerInfo", "finalScore"
+    ];
+
+    for (const id of required) {
+      if (!$(id)) {
+        console.error("Missing HTML element:", id);
+        alert("HTML Error: Missing " + id);
+        return;
+      }
+    }
+
     const SSX = {
       sound: true,
       audio: null,
@@ -58,29 +75,32 @@
 
       toggleSound() {
         this.sound = !this.sound;
-        $("soundBtn").textContent = this.sound ? "🔊" : "🔇";
+
+        const button = $("soundBtn");
+        if (button) {
+          button.textContent = this.sound ? "🔊" : "🔇";
+        }
       }
     };
 
     window.SSX = SSX;
 
-    // REQUIRED HTML ELEMENTS
-    const required = [
-      "menu", "game", "canvas", "startBtn", "aboutBtn",
-      "aboutScreen", "closeAboutBtn", "pauseBtn",
-      "pauseScreen", "resumeBtn", "restartBtn", "homeBtn",
-      "gameOver", "playAgainBtn", "gameHomeBtn", "hud",
-      "score", "best", "health", "healthBar",
-      "powerInfo", "finalScore"
-    ];
+    // SOUND BUTTON
+    let soundBtn = $("soundBtn");
 
-    for (const id of required) {
-      if (!$(id)) {
-        console.error("Missing HTML element:", id);
-        alert("HTML Error: Missing " + id);
-        return;
-      }
+    if (!soundBtn) {
+      soundBtn = document.createElement("button");
+      soundBtn.id = "soundBtn";
+      soundBtn.className = "small-btn";
+      soundBtn.type = "button";
+      soundBtn.textContent = "🔊";
+
+      $("hud").insertBefore(soundBtn, $("pauseBtn"));
     }
+
+    soundBtn.addEventListener("click", () => {
+      SSX.toggleSound();
+    });
 
     // START GAME
     $("startBtn").addEventListener("click", () => {
@@ -102,6 +122,7 @@
       game.pause();
     });
 
+    // RESUME
     $("resumeBtn").addEventListener("click", () => {
       game.resume();
     });
@@ -138,111 +159,121 @@
     $("homeBtn").addEventListener("click", returnToMenu);
     $("gameHomeBtn").addEventListener("click", returnToMenu);
 
-    // MOBILE TOUCH CONTROL: DRAG TO MOVE
+    // MOBILE TOUCH CONTROL
     const canvas = $("canvas");
     let dragging = false;
+    let activePointer = null;
+
+    function movePlayer(event) {
+      if (!game.player) return;
+
+      const rect = canvas.getBoundingClientRect();
+
+      const x = event.clientX - rect.left;
+
+      game.player.x = Math.max(
+        30,
+        Math.min(game.width - 30, x)
+      );
+    }
 
     canvas.addEventListener("pointerdown", event => {
       if (!game.running || game.paused) return;
 
       dragging = true;
-      canvas.setPointerCapture(event.pointerId);
+      activePointer = event.pointerId;
 
-      const rect = canvas.getBoundingClientRect();
+      try {
+        canvas.setPointerCapture(event.pointerId);
+      } catch (error) {}
 
-      game.player.x = Math.max(
-        25,
-        Math.min(game.width - 25, event.clientX - rect.left)
-      );
+      movePlayer(event);
     });
 
     canvas.addEventListener("pointermove", event => {
-      if (!dragging || !game.running || game.paused) return;
+      if (
+        !dragging ||
+        activePointer !== event.pointerId ||
+        !game.running ||
+        game.paused
+      ) return;
 
-      const rect = canvas.getBoundingClientRect();
-
-      game.player.x = Math.max(
-        25,
-        Math.min(game.width - 25, event.clientX - rect.left)
-      );
+      movePlayer(event);
     });
 
-    function stopDragging() {
+    function stopDragging(event) {
+      if (
+        activePointer !== null &&
+        event.pointerId !== activePointer
+      ) return;
+
       dragging = false;
+      activePointer = null;
     }
 
     canvas.addEventListener("pointerup", stopDragging);
     canvas.addEventListener("pointercancel", stopDragging);
     canvas.addEventListener("lostpointercapture", stopDragging);
 
-    // KEYBOARD CONTROLS
+    // KEYBOARD CONTROL
     document.addEventListener("keydown", event => {
       if (!game.running || game.paused) return;
 
-      if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
-        event.preventDefault();
-      }
+      const key = event.key.toLowerCase();
 
       if (
         event.key === "ArrowLeft" ||
-        event.key.toLowerCase() === "a"
+        event.key === "ArrowRight" ||
+        key === "a" ||
+        key === "d"
       ) {
+        event.preventDefault();
+      }
+
+      if (event.key === "ArrowLeft" || key === "a") {
         game.keys.left = true;
       }
 
-      if (
-        event.key === "ArrowRight" ||
-        event.key.toLowerCase() === "d"
-      ) {
+      if (event.key === "ArrowRight" || key === "d") {
         game.keys.right = true;
       }
     });
 
     document.addEventListener("keyup", event => {
-      if (
-        event.key === "ArrowLeft" ||
-        event.key.toLowerCase() === "a"
-      ) {
+      const key = event.key.toLowerCase();
+
+      if (event.key === "ArrowLeft" || key === "a") {
         game.keys.left = false;
       }
 
-      if (
-        event.key === "ArrowRight" ||
-        event.key.toLowerCase() === "d"
-      ) {
+      if (event.key === "ArrowRight" || key === "d") {
         game.keys.right = false;
       }
     });
 
-    // SOUND BUTTON
-    const soundBtn = document.createElement("button");
-
-    soundBtn.id = "soundBtn";
-    soundBtn.className = "small-btn";
-    soundBtn.textContent = "🔊";
-    soundBtn.type = "button";
-
-    $("hud").insertBefore(soundBtn, $("pauseBtn"));
-
-    soundBtn.addEventListener("click", () => {
-      SSX.toggleSound();
-    });
-
-    // AUTO PAUSE WHEN LEAVING THE GAME
+    // AUTO PAUSE
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && game.running && !game.paused) {
         game.pause();
       }
     });
 
+    // STOP DRAG ON PAUSE
+    $("pauseBtn").addEventListener("click", () => {
+      dragging = false;
+      activePointer = null;
+    });
+
+    $("resumeBtn").addEventListener("click", () => {
+      dragging = false;
+      activePointer = null;
+    });
+
     console.log("SPACE SHURIKEN X SYSTEM READY");
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener(
-      "DOMContentLoaded",
-      initializeGame
-    );
+    document.addEventListener("DOMContentLoaded", initializeGame);
   } else {
     initializeGame();
   }
