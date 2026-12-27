@@ -734,3 +734,75 @@ window.SSXGame = SSXGame;
 window.addEventListener("resize", () => {
   if (SSXGame.running) SSXGame.resize();
 });
+
+// =====================================
+// SPACE SHURIKEN X - FULL SCREEN TOUCH
+// =====================================
+
+let ssxPointerActive = false;
+let ssxPointerId = null;
+
+function movePlayerToPointer(event) {
+  if (!SSXGame.running || SSXGame.paused || !SSXGame.player) return;
+
+  const rect = canvas.getBoundingClientRect();
+
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+
+  const margin = 35;
+
+  SSXGame.player.x = Math.max(
+    margin,
+    Math.min(SSXGame.width - margin, x)
+  );
+
+  SSXGame.player.y = Math.max(
+    margin,
+    Math.min(SSXGame.height - margin, y)
+  );
+}
+
+// Touch or mouse start
+canvas.addEventListener("pointerdown", event => {
+  if (!SSXGame.running || SSXGame.paused) return;
+
+  event.preventDefault();
+
+  ssxPointerActive = true;
+  ssxPointerId = event.pointerId;
+
+  canvas.setPointerCapture(event.pointerId);
+
+  movePlayerToPointer(event);
+});
+
+// Move anywhere on the game screen
+canvas.addEventListener("pointermove", event => {
+  if (!ssxPointerActive) return;
+  if (event.pointerId !== ssxPointerId) return;
+
+  event.preventDefault();
+  movePlayerToPointer(event);
+});
+
+// Release touch
+function stopPlayerMovement(event) {
+  if (event.pointerId !== ssxPointerId) return;
+
+  ssxPointerActive = false;
+  ssxPointerId = null;
+}
+
+canvas.addEventListener("pointerup", stopPlayerMovement);
+canvas.addEventListener("pointercancel", stopPlayerMovement);
+canvas.addEventListener("lostpointercapture", () => {
+  ssxPointerActive = false;
+  ssxPointerId = null;
+});
+
+// Disable unwanted browser gestures
+canvas.style.touchAction = "none";
+canvas.style.userSelect = "none";
+canvas.style.webkitUserSelect = "none";
+
