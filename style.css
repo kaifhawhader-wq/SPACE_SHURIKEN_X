@@ -507,3 +507,161 @@ button {
   cursor: crosshair;
 }
 
+
+/* =====================================
+   SPACE SHURIKEN X - PREMIUM UPGRADE 3.0
+===================================== */
+
+/* Full screen touch optimization */
+html,
+body,
+#game {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Premium HUD */
+#hud {
+  gap: 8px;
+}
+
+.hud-item {
+  flex: 1;
+  min-width: 0;
+  background: linear-gradient(
+    145deg,
+    rgba(20, 39, 66, .96),
+    rgba(7, 15, 32, .94)
+  );
+  border: 1px solid #385577;
+  border-radius: 11px;
+  box-shadow:
+    0 5px 18px #0008,
+    inset 0 1px 0 #ffffff18;
+}
+
+.hud-item strong {
+  font-size: clamp(14px, 4vw, 21px);
+  letter-spacing: 1px;
+}
+
+.small-btn {
+  width: 45px;
+  height: 45px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #172f50, #091426);
+  box-shadow:
+    0 0 14px #00eaff22,
+    inset 0 1px 0 #ffffff22;
+  transition: .15s;
+}
+
+.small-btn:active {
+  transform: scale(.90);
+  background: #00eaff33;
+  box-shadow: 0 0 22px #00eaff88;
+}
+
+/* Premium Health Bar */
+#healthTrack {
+  height: 8px;
+  background: #18263d;
+  border: 1px solid #ffffff15;
+  box-shadow: 0 0 12px #0008;
+}
+
+#healthBar {
+  background: linear-gradient(
+    90deg,
+    #00cfff,
+    #00f5bb,
+    #70ffcb
+  );
+  box-shadow: 0 0 15px #00eaff99;
+}
+
+/* Power Status */
+#powerInfo {
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-shadow: 0 0 12px #00eaffaa;
+}
+
+/* Game overlay improvement */
+.overlay {
+  background: rgba(2, 4, 15, .94);
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+
+.overlay h1 {
+  text-shadow:
+    0 0 12px #00eaff,
+    0 0 30px #00eaff66;
+}
+
+/* Premium buttons */
+.main-btn {
+  border-radius: 12px;
+  box-shadow:
+    0 0 20px #00eaff55,
+    inset 0 1px 0 #ffffff99;
+}
+
+.secondary-btn {
+  border: 1px solid #41658e;
+  box-shadow: 0 5px 18px #0005;
+}
+
+/* Smooth interaction */
+button {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Mobile responsive */
+@media (max-width: 380px) {
+  #hud {
+    left: 7px;
+    right: 7px;
+    gap: 5px;
+  }
+
+  .hud-item {
+    padding: 6px;
+  }
+
+  .small-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-height: 550px) {
+  #hud {
+    top: 6px;
+  }
+
+  #healthTrack {
+    top: 56px;
+  }
+
+  #powerInfo {
+    top: 69px;
+  }
+}
+
+
