@@ -159,61 +159,59 @@
     $("homeBtn").addEventListener("click", returnToMenu);
     $("gameHomeBtn").addEventListener("click", returnToMenu);
 
-    // MOBILE TOUCH CONTROL
-    const canvas = $("canvas");
-    let dragging = false;
-    let activePointer = null;
+    
+      
+// MOBILE TOUCH CONTROL
+const canvas = document.getElementById("canvas");
 
-    function movePlayer(event) {
-      if (!game.player) return;
+let touchActive = false;
 
-      const rect = canvas.getBoundingClientRect();
+function movePlayer(e) {
+  if (!touchActive || !SSXGame.running || SSXGame.paused) return;
 
-      const x = event.clientX - rect.left;
+  const rect = canvas.getBoundingClientRect();
 
-      game.player.x = Math.max(
-        30,
-        Math.min(game.width - 30, x)
-      );
-    }
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
 
-    canvas.addEventListener("pointerdown", event => {
-      if (!game.running || game.paused) return;
+  const x = (e.clientX - rect.left) * scaleX;
+  const y = (e.clientY - rect.top) * scaleY;
 
-      dragging = true;
-      activePointer = event.pointerId;
+  if (SSXGame.player) {
+    SSXGame.player.x = Math.max(
+      25,
+      Math.min(SSXGame.width - 25, x)
+    );
 
-      try {
-        canvas.setPointerCapture(event.pointerId);
-      } catch (error) {}
+    SSXGame.player.y = Math.max(
+      30,
+      Math.min(SSXGame.height - 30, y)
+    );
+  }
+}
 
-      movePlayer(event);
-    });
+canvas.addEventListener("pointerdown", (e) => {
+  if (!SSXGame.running || SSXGame.paused) return;
 
-    canvas.addEventListener("pointermove", event => {
-      if (
-        !dragging ||
-        activePointer !== event.pointerId ||
-        !game.running ||
-        game.paused
-      ) return;
+  touchActive = true;
+  canvas.setPointerCapture(e.pointerId);
+  movePlayer(e);
+});
 
-      movePlayer(event);
-    });
+canvas.addEventListener("pointermove", (e) => {
+  if (touchActive) {
+    movePlayer(e);
+  }
+});
 
-    function stopDragging(event) {
-      if (
-        activePointer !== null &&
-        event.pointerId !== activePointer
-      ) return;
+function stopTouch() {
+  touchActive = false;
+}
 
-      dragging = false;
-      activePointer = null;
-    }
+canvas.addEventListener("pointerup", stopTouch);
+canvas.addEventListener("pointercancel", stopTouch);
+canvas.addEventListener("lostpointercapture", stopTouch);
 
-    canvas.addEventListener("pointerup", stopDragging);
-    canvas.addEventListener("pointercancel", stopDragging);
-    canvas.addEventListener("lostpointercapture", stopDragging);
 
     // KEYBOARD CONTROL
     document.addEventListener("keydown", event => {
