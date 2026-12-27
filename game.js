@@ -1,4 +1,6 @@
 
+"use strict";
+
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const $ = id => document.getElementById(id);
@@ -49,6 +51,8 @@ const SSXGame = {
     $("game").style.display = "block";
     this.resize();
 
+    cancelAnimationFrame(this.animation);
+
     this.score = 0;
     this.health = 100;
     this.level = 1;
@@ -70,11 +74,13 @@ const SSXGame = {
       speed: 6
     };
 
-    this.stars = Array.from({ length: 110 }, () => ({
+    this.stars = Array.from({ length: 95 }, () => ({
       x: Math.random() * this.width,
       y: Math.random() * this.height,
-      speed: 0.7 + Math.random() * 2.8,
-      size: 1 + Math.random() * 2
+      speed: 0.5 + Math.random() * 2.5,
+      size: 0.5 + Math.random() * 2,
+      alpha: 0.3 + Math.random() * 0.7,
+      color: Math.random() > 0.8 ? "#00eaff" : "#ffffff"
     }));
 
     this.lastShot = 0;
@@ -96,136 +102,55 @@ const SSXGame = {
     this.running = true;
     this.paused = false;
 
-    cancelAnimationFrame(this.animation);
     this.loop();
   },
 
-  shoot() {
-    if (!this.player) return;
+  // BACKGROUND
+  drawBackground() {
+    const gradient = ctx.createLinearGradient(
+      0, 0, this.width, this.height
+    );
 
-    const triple = this.powers.triple > this.frame;
-    const positions = triple ? [-1, 0, 1] : [0];
+    gradient.addColorStop(0, "#030718");
+    gradient.addColorStop(0.5, "#09152e");
+    gradient.addColorStop(1, "#100824");
 
-    positions.forEach(direction => {
-      this.bullets.push({
-        x: this.player.x + direction * 15,
-        y: this.player.y - 20,
-        vx: direction * 2.2,
-        speed: 10,
-        damage: 1
-      });
-    });
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, this.width, this.height);
 
-    if (window.SSX) SSX.playTone(620, 0.035);
-  },
+    // Nebula glow
+    const nebula = ctx.createRadialGradient(
+      this.width * 0.25,
+      this.height * 0.35,
+      5,
+      this.width * 0.25,
+      this.height * 0.35,
+      this.width * 0.65
+    );
 
-  spawnEnemy() {
-    const size = 16 + Math.random() * 7;
+    nebula.addColorStop(0, "rgba(55,40,150,0.16)");
+    nebula.addColorStop(1, "rgba(0,0,0,0)");
 
-    this.enemies.push({
-      x: 25 + Math.random() * Math.max(1, this.width - 50),
-      y: -35,
-      size,
-      hp: this.level > 4 ? 2 : 1,
-      speed: 1.8 + Math.random() * 1.3 + this.level * 0.15,
-      color: Math.random() > 0.5 ? "#ff315c" : "#b34dff"
-    });
-  },
+    ctx.fillStyle = nebula;
+    ctx.fillRect(0, 0, this.width, this.height);
 
-  spawnBoss() {
-    if (this.boss) return;
+    const nebula2 = ctx.createRadialGradient(
+      this.width * 0.8,
+      this.height * 0.65,
+      2,
+      this.width * 0.8,
+      this.height * 0.65,
+      this.width * 0.45
+    );
 
-    this.enemies = [];
+    nebula2.addColorStop(0, "rgba(0,180,255,0.09)");
+    nebula2.addColorStop(1, "rgba(0,0,0,0)");
 
-    this.boss = {
-      x: this.width / 2,
-      y: 105,
-      hp: 60 + this.level * 10,
-      maxHp: 60 + this.level * 10,
-      direction: 1,
-      speed: 2.3,
-      cooldown: 50
-    };
-
-    $("powerInfo").textContent = "⚠ BOSS BATTLE ⚠";
-  },
-
-  bossShoot() {
-    if (!this.boss || !this.player) return;
-
-    const dx = this.player.x - this.boss.x;
-    const dy = this.player.y - this.boss.y;
-    const length = Math.hypot(dx, dy) || 1;
-
-    [-55, 0, 55].forEach(offset => {
-      this.enemyBullets.push({
-        x: this.boss.x + offset,
-        y: this.boss.y + 30,
-        vx: dx / length * 2.5 + offset * 0.008,
-        vy: dy / length * 2.5,
-        size: 8
-      });
-    });
-  },
-
-  explode(x, y, color = "#00eaff") {
-    for (let i = 0; i < 12; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 1 + Math.random() * 4;
-
-      this.particles.push({
-        x, y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed,
-        life: 25,
-        color
-      });
-    }
-
-    if (window.SSX) SSX.playTone(120, 0.07);
-  },
-
-  dropGift(x, y) {
-    if (Math.random() > 0.28) return;
-
-    const types = ["triple", "shield", "health", "rapid"];
-    const type = types[Math.floor(Math.random() * types.length)];
-
-    this.gifts.push({ x, y, type, speed: 2 });
-  },
-
-  activateGift(type) {
-    if (type === "triple") this.powers.triple = this.frame + 600;
-    if (type === "shield") this.powers.shield = this.frame + 600;
-    if (type === "rapid") this.powers.rapid = this.frame + 600;
-
-    if (type === "health") {
-      this.health = Math.min(100, this.health + 30);
-    }
-
-    if (window.SSX) SSX.playTone(900, 0.15);
-    this.updateHUD();
-  },
-
-  updateHUD() {
-    $("score").textContent = this.score;
-    $("health").textContent = this.health;
-    $("best").textContent = this.best;
-    $("healthBar").style.width = this.health + "%";
-
-    const active = [];
-
-    if (this.powers.triple > this.frame) active.push("🔥 TRIPLE");
-    if (this.powers.shield > this.frame) active.push("🛡 SHIELD");
-    if (this.powers.rapid > this.frame) active.push("⚡ RAPID");
-
-    $("powerInfo").textContent =
-      "POWER: " + (active.length ? active.join(" + ") : "NORMAL");
+    ctx.fillStyle = nebula2;
+    ctx.fillRect(0, 0, this.width, this.height);
   },
 
   drawStars() {
-    ctx.fillStyle = "#fff";
-
     this.stars.forEach(s => {
       s.y += s.speed;
 
@@ -234,114 +159,175 @@ const SSXGame = {
         s.x = Math.random() * this.width;
       }
 
-      ctx.globalAlpha = 0.35 + s.speed / 5;
-      ctx.fillRect(s.x, s.y, s.size, s.size);
+      ctx.globalAlpha = s.alpha;
+      ctx.fillStyle = s.color;
+      ctx.shadowColor = s.color;
+      ctx.shadowBlur = s.size * 3;
+
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
     });
 
     ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
   },
 
+  // PLAYER AND ENEMY SHIPS
   drawFighter(x, y, size, color, type = "player", angle = 0) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    ctx.scale(size / 25, size / 25);
+    ctx.scale(size / 27, size / 27);
 
     const enemy = type === "enemy";
 
+    const bodyGradient = ctx.createLinearGradient(0, -30, 0, 25);
+
+    if (enemy) {
+      bodyGradient.addColorStop(0, "#ffb0c5");
+      bodyGradient.addColorStop(0.4, "#e72d62");
+      bodyGradient.addColorStop(1, "#48142f");
+    } else {
+      bodyGradient.addColorStop(0, "#ffffff");
+      bodyGradient.addColorStop(0.3, "#46efff");
+      bodyGradient.addColorStop(1, "#07518f");
+    }
+
+    // Engine glow
     ctx.shadowColor = color;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 16;
 
-    ctx.fillStyle = enemy ? "#ff5b65" : "#00eaff";
+    ctx.fillStyle = enemy ? "#ff572e" : "#00dfff";
 
     ctx.beginPath();
-    ctx.moveTo(-5, -2);
-    ctx.lineTo(-27, 13);
-    ctx.lineTo(-20, 18);
-    ctx.lineTo(-5, 12);
+    ctx.moveTo(-5, 15);
+    ctx.lineTo(-2, 31 + Math.sin(this.frame * 0.5) * 4);
+    ctx.lineTo(0, 19);
     ctx.closePath();
     ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(5, -2);
-    ctx.lineTo(27, 13);
-    ctx.lineTo(20, 18);
-    ctx.lineTo(5, 12);
+    ctx.moveTo(5, 15);
+    ctx.lineTo(2, 31 + Math.sin(this.frame * 0.5) * 4);
+    ctx.lineTo(0, 19);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = enemy ? "#a51e48" : "#087baf";
+    ctx.shadowBlur = 10;
+
+    // Wings
+    ctx.fillStyle = enemy ? "#6f163e" : "#07518a";
 
     ctx.beginPath();
-    ctx.moveTo(0, -29);
-    ctx.lineTo(7, -8);
-    ctx.lineTo(8, 17);
+    ctx.moveTo(-5, -5);
+    ctx.lineTo(-29, 13);
+    ctx.lineTo(-23, 20);
+    ctx.lineTo(-5, 13);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(5, -5);
+    ctx.lineTo(29, 13);
+    ctx.lineTo(23, 20);
+    ctx.lineTo(5, 13);
+    ctx.closePath();
+    ctx.fill();
+
+    // Main body
+    ctx.fillStyle = bodyGradient;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -31);
+    ctx.lineTo(8, -10);
+    ctx.lineTo(9, 15);
     ctx.lineTo(0, 23);
-    ctx.lineTo(-8, 17);
-    ctx.lineTo(-7, -8);
+    ctx.lineTo(-9, 15);
+    ctx.lineTo(-8, -10);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = enemy ? "#ffb4c5" : "#b8ffff";
+    // Cockpit
+    ctx.shadowColor = enemy ? "#ff5685" : "#00eaff";
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = enemy ? "#ffc0d1" : "#d9ffff";
 
     ctx.beginPath();
-    ctx.ellipse(0, -9, 4, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -10, 4.5, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // Wing lines
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = enemy ? "#ffb0bd" : "#a8ffff";
+    ctx.strokeStyle = enemy ? "#ff9ab5" : "#aaffff";
     ctx.lineWidth = 1.5;
 
     ctx.beginPath();
-    ctx.moveTo(-6, 4);
-    ctx.lineTo(-20, 14);
-    ctx.moveTo(6, 4);
-    ctx.lineTo(20, 14);
+    ctx.moveTo(-7, 5);
+    ctx.lineTo(-23, 15);
+    ctx.moveTo(7, 5);
+    ctx.lineTo(23, 15);
     ctx.stroke();
 
-    ctx.fillStyle = enemy ? "#ff8a35" : "#00eaff";
-
-    const flame = 29 + Math.random() * 5;
-
-    ctx.beginPath();
-    ctx.moveTo(-5, 17);
-    ctx.lineTo(-3, flame);
-    ctx.lineTo(0, 19);
-    ctx.closePath();
-    ctx.fill();
+    // Body center line
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.lineWidth = 1;
 
     ctx.beginPath();
-    ctx.moveTo(5, 17);
-    ctx.lineTo(3, flame);
-    ctx.lineTo(0, 19);
-    ctx.closePath();
-    ctx.fill();
+    ctx.moveTo(0, -26);
+    ctx.lineTo(0, 14);
+    ctx.stroke();
 
     ctx.restore();
   },
 
   drawPlayer() {
     const p = this.player;
+    if (!p) return;
 
+    // Shield
     if (this.powers.shield > this.frame) {
+      const pulse = 38 + Math.sin(this.frame * 0.12) * 3;
+
       ctx.save();
       ctx.beginPath();
-      ctx.arc(p.x, p.y, 39, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
       ctx.strokeStyle = "#00eaff";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.shadowColor = "#00eaff";
-      ctx.shadowBlur = 20;
+      ctx.shadowBlur = 22;
       ctx.stroke();
+
+      ctx.fillStyle = "rgba(0,234,255,0.07)";
+      ctx.fill();
       ctx.restore();
     }
 
-    this.drawFighter(p.x, p.y, 27, "#00eaff", "player");
+    // Ship
+    this.drawFighter(p.x, p.y, 29, "#00eaff", "player");
+  },
+
+  // ENEMIES
+  spawnEnemy() {
+    const size = 17 + Math.random() * 7;
+
+    this.enemies.push({
+      x: 30 + Math.random() * Math.max(1, this.width - 60),
+      y: -40,
+      size,
+      hp: this.level > 4 ? 2 : 1,
+      speed: 1.7 + Math.random() * 1.3 + this.level * 0.12,
+      color: Math.random() > 0.5 ? "#ff315c" : "#b34dff",
+      wave: Math.random() * Math.PI * 2
+    });
   },
 
   drawEnemies() {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
+
       e.y += e.speed;
+      e.x += Math.sin(this.frame * 0.035 + e.wave) * 0.6;
 
       this.drawFighter(e.x, e.y, e.size, e.color, "enemy", Math.PI);
 
@@ -367,9 +353,9 @@ const SSXGame = {
 
       if (dead) continue;
 
-      if (Math.hypot(e.x - this.player.x, e.y - this.player.y) < 29) {
+      if (Math.hypot(e.x - this.player.x, e.y - this.player.y) < 30) {
         this.enemies.splice(i, 1);
-        this.explode(e.x, e.y);
+        this.explode(e.x, e.y, "#ff315c");
 
         if (this.powers.shield <= this.frame) {
           this.health = Math.max(0, this.health - 15);
@@ -384,13 +370,52 @@ const SSXGame = {
     }
   },
 
+  // BOSS
+  spawnBoss() {
+    if (this.boss) return;
+
+    this.enemies = [];
+
+    const hp = 60 + this.level * 10;
+
+    this.boss = {
+      x: this.width / 2,
+      y: 105,
+      hp,
+      maxHp: hp,
+      direction: 1,
+      speed: 2.2,
+      cooldown: 50
+    };
+
+    $("powerInfo").textContent = "⚠ BOSS BATTLE ⚠";
+  },
+
+  bossShoot() {
+    if (!this.boss || !this.player) return;
+
+    const dx = this.player.x - this.boss.x;
+    const dy = this.player.y - this.boss.y;
+    const length = Math.hypot(dx, dy) || 1;
+
+    [-55, 0, 55].forEach(offset => {
+      this.enemyBullets.push({
+        x: this.boss.x + offset,
+        y: this.boss.y + 30,
+        vx: dx / length * 2.5 + offset * 0.008,
+        vy: dy / length * 2.5,
+        size: 8
+      });
+    });
+  },
+
   drawBoss() {
     const b = this.boss;
     if (!b) return;
 
     b.x += b.speed * b.direction;
 
-    if (b.x > this.width - 105 || b.x < 105) {
+    if (b.x > this.width - 110 || b.x < 110) {
       b.direction *= -1;
     }
 
@@ -404,79 +429,83 @@ const SSXGame = {
     ctx.save();
     ctx.translate(b.x, b.y);
 
+    // Boss aura
     ctx.shadowColor = "#ff174f";
     ctx.shadowBlur = 25;
 
-    ctx.fillStyle = "#ff315c";
-    ctx.fillRect(-83, -5, 22, 17);
-    ctx.fillRect(61, -5, 22, 17);
+    // Side wings
+    const wingGradient = ctx.createLinearGradient(0, -30, 0, 45);
+    wingGradient.addColorStop(0, "#ff557d");
+    wingGradient.addColorStop(1, "#50102f");
 
-    ctx.fillStyle = "#ffbd58";
-    ctx.fillRect(-79, -1, 14, 8);
-    ctx.fillRect(65, -1, 14, 8);
-
-    ctx.fillStyle = "#3b183b";
+    ctx.fillStyle = wingGradient;
 
     ctx.beginPath();
-    ctx.moveTo(-28, -10);
-    ctx.lineTo(-100, 25);
-    ctx.lineTo(-82, 43);
-    ctx.lineTo(-24, 25);
+    ctx.moveTo(-25, -15);
+    ctx.lineTo(-105, 22);
+    ctx.lineTo(-88, 47);
+    ctx.lineTo(-25, 28);
     ctx.closePath();
     ctx.fill();
 
     ctx.beginPath();
-    ctx.moveTo(28, -10);
-    ctx.lineTo(100, 25);
-    ctx.lineTo(82, 43);
-    ctx.lineTo(24, 25);
+    ctx.moveTo(25, -15);
+    ctx.lineTo(105, 22);
+    ctx.lineTo(88, 47);
+    ctx.lineTo(25, 28);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = "#69233f";
+    // Main armor
+    const armor = ctx.createLinearGradient(0, -60, 0, 55);
+    armor.addColorStop(0, "#ff7198");
+    armor.addColorStop(0.4, "#a41e51");
+    armor.addColorStop(1, "#30152e");
+
+    ctx.fillStyle = armor;
+
     ctx.beginPath();
-    ctx.moveTo(0, -55);
-    ctx.lineTo(34, -25);
-    ctx.lineTo(43, 30);
-    ctx.lineTo(0, 52);
-    ctx.lineTo(-43, 30);
-    ctx.lineTo(-34, -25);
+    ctx.moveTo(0, -57);
+    ctx.lineTo(38, -25);
+    ctx.lineTo(45, 27);
+    ctx.lineTo(0, 53);
+    ctx.lineTo(-45, 27);
+    ctx.lineTo(-38, -25);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = "#b52d54";
-    ctx.beginPath();
-    ctx.moveTo(0, -43);
-    ctx.lineTo(17, -18);
-    ctx.lineTo(22, 23);
-    ctx.lineTo(0, 36);
-    ctx.lineTo(-22, 23);
-    ctx.lineTo(-17, -18);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#ffb4d0";
+    // Core
+    ctx.fillStyle = "#ffb7d0";
     ctx.shadowColor = "#ff315c";
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 22;
 
     ctx.beginPath();
-    ctx.ellipse(0, -13, 10, 17, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -12, 11, 18, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = "#1b203b";
+    // Core center
+    ctx.fillStyle = "#ffffff";
 
-    ctx.fillRect(-64, 15, 12, 31);
-    ctx.fillRect(-6, 25, 12, 29);
-    ctx.fillRect(52, 15, 12, 31);
+    ctx.beginPath();
+    ctx.arc(0, -12, 4, 0, Math.PI * 2);
+    ctx.fill();
 
-    ctx.fillStyle = "#ff5b35";
-    ctx.fillRect(-62, 39, 8, 8);
-    ctx.fillRect(-4, 47, 8, 7);
-    ctx.fillRect(54, 39, 8, 8);
+    // Cannons
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = "#28152d";
 
+    ctx.fillRect(-70, 12, 15, 33);
+    ctx.fillRect(-7, 24, 14, 34);
+    ctx.fillRect(55, 12, 15, 33);
+
+    ctx.fillStyle = "#ff7b40";
+    ctx.fillRect(-67, 39, 9, 9);
+    ctx.fillRect(-4, 49, 8, 9);
+    ctx.fillRect(58, 39, 9, 9);
+
+    // Armor lines
     ctx.shadowBlur = 0;
-    ctx.strokeStyle = "#ff668c";
+    ctx.strokeStyle = "#ff8aaa";
     ctx.lineWidth = 2;
 
     ctx.beginPath();
@@ -488,6 +517,29 @@ const SSXGame = {
 
     ctx.restore();
 
+    // Boss health
+    const barWidth = Math.min(230, this.width - 50);
+    const barX = (this.width - barWidth) / 2;
+
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(barX - 2, 34, barWidth + 4, 13);
+
+    ctx.fillStyle = "#421528";
+    ctx.fillRect(barX, 36, barWidth, 9);
+
+    const hpWidth = barWidth * Math.max(0, b.hp / b.maxHp);
+
+    const hpGradient = ctx.createLinearGradient(
+      barX, 0, barX + barWidth, 0
+    );
+
+    hpGradient.addColorStop(0, "#ff174f");
+    hpGradient.addColorStop(1, "#ff9b45");
+
+    ctx.fillStyle = hpGradient;
+    ctx.fillRect(barX, 36, hpWidth, 9);
+
+    // Boss bullet collision
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const bullet = this.bullets[i];
 
@@ -495,8 +547,13 @@ const SSXGame = {
         b.hp -= bullet.damage;
         this.bullets.splice(i, 1);
 
+        this.explode(bullet.x, bullet.y, "#ff7b9f");
+
         if (b.hp <= 0) {
           this.explode(b.x, b.y, "#ff315c");
+          this.explode(b.x - 35, b.y + 10, "#ff9b45");
+          this.explode(b.x + 35, b.y - 10, "#ff315c");
+
           this.dropGift(b.x, b.y);
           this.boss = null;
           this.score += 500;
@@ -507,6 +564,26 @@ const SSXGame = {
     }
   },
 
+  // BULLETS
+  shoot() {
+    if (!this.player) return;
+
+    const triple = this.powers.triple > this.frame;
+    const positions = triple ? [-1, 0, 1] : [0];
+
+    positions.forEach(direction => {
+      this.bullets.push({
+        x: this.player.x + direction * 15,
+        y: this.player.y - 20,
+        vx: direction * 2.2,
+        speed: 10,
+        damage: 1
+      });
+    });
+
+    if (window.SSX) SSX.playTone(620, 0.035);
+  },
+
   drawBullets() {
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const b = this.bullets[i];
@@ -514,11 +591,23 @@ const SSXGame = {
       b.x += b.vx;
       b.y -= b.speed;
 
-      ctx.fillStyle = "#00ffff";
-      ctx.shadowColor = "#00ffff";
+      ctx.save();
+
+      ctx.shadowColor = "#00f6ff";
       ctx.shadowBlur = 15;
-      ctx.fillRect(b.x - 3, b.y, 6, 17);
-      ctx.shadowBlur = 0;
+
+      const gradient = ctx.createLinearGradient(
+        b.x, b.y, b.x, b.y + 18
+      );
+
+      gradient.addColorStop(0, "#ffffff");
+      gradient.addColorStop(0.5, "#00f6ff");
+      gradient.addColorStop(1, "#087bff");
+
+      ctx.fillStyle = gradient;
+      ctx.fillRect(b.x - 2.5, b.y, 5, 18);
+
+      ctx.restore();
 
       if (b.y < -20 || b.x < -20 || b.x > this.width + 20) {
         this.bullets.splice(i, 1);
@@ -533,15 +622,16 @@ const SSXGame = {
       b.x += b.vx;
       b.y += b.vy;
 
-      ctx.fillStyle = "#ff4d25";
+      ctx.save();
+      ctx.fillStyle = "#ff572e";
       ctx.shadowColor = "#ff3300";
-      ctx.shadowBlur = 20;
+      ctx.shadowBlur = 18;
 
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.size, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.shadowBlur = 0;
+      ctx.restore();
 
       if (Math.hypot(b.x - this.player.x, b.y - this.player.y) < 28) {
         this.enemyBullets.splice(i, 1);
@@ -552,6 +642,7 @@ const SSXGame = {
         ) {
           this.health = Math.max(0, this.health - 12);
           this.lastHit = this.frame;
+          this.explode(this.player.x, this.player.y, "#ff6347");
         }
         continue;
       }
@@ -567,6 +658,79 @@ const SSXGame = {
     }
   },
 
+  // EXPLOSIONS
+  explode(x, y, color = "#00eaff") {
+    for (let i = 0; i < 16; i++) {
+      if (this.particles.length > 140) break;
+
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * 4;
+
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 20 + Math.random() * 15,
+        maxLife: 35,
+        size: 2 + Math.random() * 3,
+        color
+      });
+    }
+
+    if (window.SSX) SSX.playTone(120, 0.07);
+  },
+
+  drawParticles() {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+
+      p.x += p.vx;
+      p.y += p.vy;
+      p.life--;
+
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 9;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+      }
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  },
+
+  // POWER UPS
+  dropGift(x, y) {
+    if (Math.random() > 0.28) return;
+
+    const types = ["triple", "shield", "health", "rapid"];
+    const type = types[Math.floor(Math.random() * types.length)];
+
+    this.gifts.push({ x, y, type, speed: 2 });
+  },
+
+  activateGift(type) {
+    if (type === "triple") this.powers.triple = this.frame + 600;
+    if (type === "shield") this.powers.shield = this.frame + 600;
+    if (type === "rapid") this.powers.rapid = this.frame + 600;
+
+    if (type === "health") {
+      this.health = Math.min(100, this.health + 30);
+    }
+
+    if (window.SSX) SSX.playTone(900, 0.15);
+
+    this.updateHUD();
+  },
+
   drawGifts() {
     const icons = {
       triple: "🔥",
@@ -577,14 +741,17 @@ const SSXGame = {
 
     for (let i = this.gifts.length - 1; i >= 0; i--) {
       const g = this.gifts[i];
+
       g.y += g.speed;
 
+      ctx.save();
       ctx.font = "27px Arial";
       ctx.textAlign = "center";
       ctx.shadowColor = "#ffff00";
       ctx.shadowBlur = 15;
+
       ctx.fillText(icons[g.type], g.x, g.y);
-      ctx.shadowBlur = 0;
+      ctx.restore();
 
       if (Math.hypot(g.x - this.player.x, g.y - this.player.y) < 35) {
         this.activateGift(g.type);
@@ -599,47 +766,54 @@ const SSXGame = {
     }
   },
 
-  drawParticles() {
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
+  // HUD
+  updateHUD() {
+    $("score").textContent = this.score;
+    $("health").textContent = this.health;
+    $("best").textContent = this.best;
+    $("healthBar").style.width = this.health + "%";
 
-      p.x += p.vx;
-      p.y += p.vy;
-      p.life--;
+    const active = [];
 
-      ctx.globalAlpha = Math.max(0, p.life / 25);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(p.x, p.y, 4, 4);
+    if (this.powers.triple > this.frame) active.push("🔥 TRIPLE");
+    if (this.powers.shield > this.frame) active.push("🛡 SHIELD");
+    if (this.powers.rapid > this.frame) active.push("⚡ RAPID");
 
-      if (p.life <= 0) this.particles.splice(i, 1);
-    }
-
-    ctx.globalAlpha = 1;
+    $("powerInfo").textContent =
+      this.boss
+        ? "⚠ BOSS BATTLE ⚠"
+        : "POWER: " + (active.length ? active.join(" + ") : "NORMAL");
   },
 
+  // PAUSE
   pause() {
-    if (!this.running) return;
+    if (!this.running || this.paused) return;
 
     this.paused = true;
+
     this.keys.left = false;
     this.keys.right = false;
     this.keys.fire = false;
+
+    cancelAnimationFrame(this.animation);
 
     $("pauseScreen").style.display = "flex";
   },
 
   resume() {
-    if (!this.running) return;
+    if (!this.running || !this.paused) return;
 
     this.paused = false;
     $("pauseScreen").style.display = "none";
+
+    cancelAnimationFrame(this.animation);
     this.loop();
   },
 
+  // GAME OVER
   end() {
     this.running = false;
     this.paused = false;
-    this.keys.fire = false;
 
     cancelAnimationFrame(this.animation);
 
@@ -653,14 +827,13 @@ const SSXGame = {
     $("gameOver").style.display = "flex";
   },
 
+  // MAIN GAME LOOP
   loop() {
     if (!this.running || this.paused) return;
 
     this.frame++;
 
-    ctx.fillStyle = "#050916";
-    ctx.fillRect(0, 0, this.width, this.height);
-
+    this.drawBackground();
     this.drawStars();
 
     if (this.keys.left) this.player.x -= this.player.speed;
@@ -700,24 +873,8 @@ const SSXGame = {
       this.spawnBoss();
     }
 
-    if (this.boss) {
-      const b = this.boss;
-      const barWidth = 170;
-      const barX = (this.width - barWidth) / 2;
-
-      ctx.fillStyle = "#333";
-      ctx.fillRect(barX, 35, barWidth, 8);
-
-      ctx.fillStyle = "#ff315c";
-      ctx.fillRect(
-        barX,
-        35,
-        barWidth * Math.max(0, b.hp / b.maxHp),
-        8
-      );
-    }
-
     this.level = Math.floor(this.score / 150) + 1;
+
     this.updateHUD();
 
     if (this.health <= 0) {
@@ -731,78 +888,5 @@ const SSXGame = {
 
 window.SSXGame = SSXGame;
 
-window.addEventListener("resize", () => {
-  if (SSXGame.running) SSXGame.resize();
-});
-
-// =====================================
-// SPACE SHURIKEN X - FULL SCREEN TOUCH
-// =====================================
-
-let ssxPointerActive = false;
-let ssxPointerId = null;
-
-function movePlayerToPointer(event) {
-  if (!SSXGame.running || SSXGame.paused || !SSXGame.player) return;
-
-  const rect = canvas.getBoundingClientRect();
-
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-
-  const margin = 35;
-
-  SSXGame.player.x = Math.max(
-    margin,
-    Math.min(SSXGame.width - margin, x)
-  );
-
-  SSXGame.player.y = Math.max(
-    margin,
-    Math.min(SSXGame.height - margin, y)
-  );
-}
-
-// Touch or mouse start
-canvas.addEventListener("pointerdown", event => {
-  if (!SSXGame.running || SSXGame.paused) return;
-
-  event.preventDefault();
-
-  ssxPointerActive = true;
-  ssxPointerId = event.pointerId;
-
-  canvas.setPointerCapture(event.pointerId);
-
-  movePlayerToPointer(event);
-});
-
-// Move anywhere on the game screen
-canvas.addEventListener("pointermove", event => {
-  if (!ssxPointerActive) return;
-  if (event.pointerId !== ssxPointerId) return;
-
-  event.preventDefault();
-  movePlayerToPointer(event);
-});
-
-// Release touch
-function stopPlayerMovement(event) {
-  if (event.pointerId !== ssxPointerId) return;
-
-  ssxPointerActive = false;
-  ssxPointerId = null;
-}
-
-canvas.addEventListener("pointerup", stopPlayerMovement);
-canvas.addEventListener("pointercancel", stopPlayerMovement);
-canvas.addEventListener("lostpointercapture", () => {
-  ssxPointerActive = false;
-  ssxPointerId = null;
-});
-
-// Disable unwanted browser gestures
-canvas.style.touchAction = "none";
-canvas.style.userSelect = "none";
-canvas.style.webkitUserSelect = "none";
-
+// RESIZE
+wind
