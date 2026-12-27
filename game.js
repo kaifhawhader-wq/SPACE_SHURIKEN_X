@@ -889,4 +889,21 @@ const SSXGame = {
 window.SSXGame = SSXGame;
 
 // RESIZE
-wind
+
+window.addEventListener("resize", () => {
+  if (SSXGame.running) {
+    SSXGame.resize();
+
+    if (SSXGame.player) {
+      SSXGame.player.x = Math.max(
+        30,
+        Math.min(SSXGame.width - 30, SSXGame.player.x)
+      );
+
+      SSXGame.player.y = Math.max(
+        35,
+        Math.min(SSXGame.height - 35, SSXGame.player.y)
+      );
+    }
+  }
+});
